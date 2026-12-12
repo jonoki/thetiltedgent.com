@@ -69,10 +69,11 @@ NAV: list[NavLink | NavMenu] = [
                       ('Three Card Poker Trainer', '/tables/three-card-poker-table.html')])]),
     NavLink('morningline', 'The Morning Line', '/morning-line/'),   # Oki, 9 Oct 2026: the daily pre-market brief
     NavLink('degens', 'Le Degens', '/#degens', 'Soon'),
-    NavLink('about', 'The Gent', '/#about'),
+    NavLink('about', 'The Gent', '/about/'),   # its own page since 12 Dec 2026 (was the homepage section)
 ]
 FOOT_LINKS = [('Learn', '/learn/'), ('Reports', '/reports/'), ('The Tables', '/tables/casino-games.html'),
-              ('The Morning Line', '/morning-line/'), ('Le Degens', '/#degens'), ('The Toolbox', '/#tools'), ('The Gent', '/#about')]
+              ('The Morning Line', '/morning-line/'), ('Le Degens', '/#degens'), ('The Toolbox', '/#tools'), ('The Gent', '/about/'),
+              ('How the reports are made', '/methodology/')]
 CTA = ('Take a Seat', '/tables/casino-games.html')   # Oki, 8 Oct 2026: the Tables index
 
 # The shared wiring every page carries; tables/build_tables.py copies these three from the Tables source.
@@ -107,7 +108,9 @@ PAGES = [  # (path, active nav key or None, has a footer)
                                                           'balance-sheet', 'cash-flow', 'statements-together',
                                                           'dilution', 'contango', 'interest-rates',
                                                           'fomc', 'vix', 'futures-dashboard', 'options-positioning')],
-    ('morning-line/index.html', 'morningline', True),   # the live brief is rendered by morning-line/morning-line.js
+    ('morning-line/index.html', 'morningline', True),
+    ('about/index.html', 'about', True),         # Oki, 12 Dec 2026: who runs the site
+    ('methodology/index.html', None, True),      # how the reports are made   # the live brief is rendered by morning-line/morning-line.js
 ]
 
 SITE_FINE = ("<b>The fine print (we read it, so should you):</b> Everything on this site is education and entertainment, "
