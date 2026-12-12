@@ -36,12 +36,16 @@ ARCHIVED: dict[str, str] = {
 # and the Nasdaq-100 from this date (its first session without a close). slug -> YYYY-MM-DD.
 LEFT_INDEX: dict[str, str] = {
     'kvue': '2026-11-02',   # Kimberly-Clark completed the acquisition on Nov 2, 2026 (KMB 8-K); last close Oct 30
+    'aes': '2026-12-02',    # GIP/EQT-led consortium completed the take-private on Dec 2, 2026 ($15.00 cash); halted that day
+    'tech': '2026-12-02',   # Merck KGaA completed the acquisition of Bio-Techne on Dec 2, 2026 ($73.00 cash); last close Dec 1
 }
 # Its card on reports/index.html (Oki, 3 Nov 2026): a tag whose tooltip is the note, then from the date given the card
 # becomes the note itself, still opening the report (reports/index.js; written to data/card_tags.json 'gn' by
 # card_tags.py). slug -> (tag, note, note from YYYY-MM-DD).
 GONE_CARDS: dict[str, tuple[str, str, str]] = {
     'kvue': ('Acquired', 'Kimberly-Clark completed its acquisition of Kenvue on Nov 2, 2026.', '2026-11-16'),
+    'aes': ('Acquired', 'A consortium led by Global Infrastructure Partners and EQT took AES private on Dec 2, 2026.', '2026-12-16'),
+    'tech': ('Acquired', 'Merck KGaA, Darmstadt, Germany completed its acquisition of Bio-Techne on Dec 2, 2026.', '2026-12-16'),
 }
 RENAMED: dict[str, str] = {
     'psky': 'skyd',   # Paramount Skydance (Nasdaq: PSKY) -> Skydance Corporation (NYSE: SKYD), 6 Oct 2026 (Oki, 8 Oct)
