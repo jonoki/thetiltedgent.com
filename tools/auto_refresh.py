@@ -13,6 +13,10 @@ summary tasks/queue/runs/<date>-assets.md.
 "price_date"}]}) moved a lot since their banner date with no print due, and get a T1 refresh outside the earnings
 queue; summary tasks/queue/runs/<date>-moves.md.
 
+The daily T1 run also scans for price moves itself (tools/move_scan.py; Oki, 11 Dec 2026): 10%+ since the banner
+for a Nasdaq-100, Dow or top-50 S&P 500 company, 20%+ for the rest, no results in the queue window; those reports
+join the run as price-move T1s (the list is saved to tasks/queue/moves.json).
+
 Works in its own git worktree (.claude/worktrees/auto-refresh of the main checkout, branch claude/auto-refresh).
 Writes a summary to tasks/queue/runs/<date>.md there (git-excluded), each agent's JSON result beside it, and the
 checkers' PITFALLS lines to tasks/queue/pitfalls_pending.md for the next retro. One run at a time: a run that starts
@@ -191,7 +195,29 @@ def move_brief(i: dict) -> str:
             "and update what the new price changes (valuation, returns, the bull/bear framing, risks). The last "
             "print's figures stay as they are. Delta box: class `tg-d--price` (`tg-d--fix` only if you correct an "
             "error in the previous edition), tag \"Updated after the move\", and in place of the Quarter paragraph "
-            "one paragraph on the move: its size, its dates and what drove it, sourced. The tier is T1.")
+            "one paragraph on the move: its size, its dates and what drove it, sourced. The tier is T1."
+            + (" A move this large may be a stock split (Yahoo's closes are split-adjusted, the banner price is not): "
+               "check for a split since the banner date first; if there was one, the paragraph says so and gives the "
+               "ratio and the split-adjusted move." if abs(i['move_pct']) > 50 else ''))
+
+
+def price_moves(wt: str, qdir: str, attempts: dict[str, dict[str, int]], taken: set[str]) -> list[dict]:
+    """The daily T1 run's price-move reports (tools/move_scan.py; Oki, 11 Dec 2026): scanned on this run's closes,
+    saved to tasks/queue/moves.json, minus the reports already in the run. A failed scan is printed and leaves the
+    earnings refreshes to run."""
+    import move_scan as ms
+    try:
+        records = rd.load_report_records(wt)
+        moves, failures = ms.scan(records, ms.queued_slugs(qdir), ms.rq.daily_closes)
+        path = os.path.join(qdir, 'moves.json')
+        ms.write(path, moves, failures)
+        work = [i for i in select(move_items(path, records), attempts, 0, None, ('T1',)) if i['slug'] not in taken]
+    except Exception as e:   # noqa: BLE001 - the earnings refreshes must still run
+        print(f'MOVE SCAN FAILED: {type(e).__name__}: {e}')
+        return []
+    print(f'move scan: {len(moves)} past the bar, {len(work)} to run'
+          + (f' · FETCH FAILURES {len(failures)}' if failures else ''))
+    return work
 
 
 def builder_prompt(i: dict, wt: str, data: DataLayer | None = None) -> str:
@@ -869,6 +895,8 @@ def run_stocks(args: argparse.Namespace) -> int:
     else:
         work = select(items, attempts, args.t2_cap, args.only, tiers)
         waiting = [i for i in items if i['status'] in TIER_ORDER and i not in work and (not args.only or i['slug'] in args.only)]
+        if 'T1' in tiers and not args.only:   # the daily run also takes the price moves (Oki, 11 Dec 2026)
+            work += price_moves(wt, qdir, attempts, {i['slug'] for i in work})
     print(f'run {day}: ' + (', '.join(f"{i['ticker']} {i['tier']}" for i in work) or 'nothing due'))
     if args.dry_run:
         for i in work[:1]:
