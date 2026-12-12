@@ -87,6 +87,7 @@ OLD_SITE_JS = re.compile(r'<script src="/assets/site\.js(?:\?v=[^"]*)?" defer></
 
 PAGES = [  # (path, active nav key or None, has a footer)
     ('index.html', None, True),
+    ('404.html', None, True),   # GitHub Pages serves it for any missing address (Oki, 12 Dec 2026)
     ('brand.html', None, True),
     ('reports/index.html', 'reports', True),
     ('reports/view.html', 'reports', False),   # the report fills the screen; no footer

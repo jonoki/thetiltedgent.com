@@ -11,7 +11,7 @@ Read `reports/ctsh_analysis.html` in full and copy its CSS, components (static-d
 - Eight numbered sections in the order given for your family, then the Commentary block, then the disclaimer. Keep "Static data as of <Month D, YYYY>" in the banner.
 - Slot 07 has exactly two canvases (`priceChart`, second id per family). Any other chart (sector bars, MER bars, yield curve) is built from CSS/inline bars, not a canvas — except the bond yield curve (see below).
 - The chart arrays keep the stock names: `const labels = [...]`, `const prices = [...]`, equal length, last value == `.price-current` to the cent (for the bond report: the yield in %, 2 dp).
-- `<title>` starts `<TICKER> — ` (e.g. `XEQT — iShares Core Equity ETF Portfolio`).
+- `<title>` starts `<TICKER> — ` (e.g. `XEQT — iShares Core Equity ETF Portfolio`). `tools/seo.py` (run by the orchestrator after you) owns three things: the `, <Mon YYYY> | The Tilted Gent` ending of the `<title>`, the `<!-- tg-seo -->` head block and the `<!-- tg-return -->` bar after `<body>`. Leave them as you find them; never write them yourself.
 - Tone: plain and functional. Describe, never recommend. No poker or gambling metaphors (Oki, 23 Sep). Explain finance jargon briefly; never define everyday words.
 - Companies and projects (Oki, 24 Sep 2026): "For analysis purposes, any company is fair game." Holders, key projects and peers are chosen on the stated measure alone — no exclusion for betting, prediction-market, lottery or gambling businesses. Describe each factually by what it does.
 - LF line endings, UTF-8, no "tg-sitenav".

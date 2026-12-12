@@ -33,7 +33,7 @@ new indicator needs a row there and in `INDICATOR_HUB` in `tools/asset_cards.py`
   hero with price-block and 4 meta-items, `.section` + `.section-title` "0N Title", fin-table inside `.fin-scroll`,
   chart-container, timeline, case-cards, risk-list, biz-card commentary, disclaimer), Chart.js 4.4.1 from cdnjs. Pick
   one per-report `--accent`, never red/red-orange, distinct from the green/red/amber/blue/purple chart lines.
-- `<title>`: `<CODE> — <Name> | Economic Indicator`, CODE from the table (the official series id is also accepted).
+- `<title>`: `<CODE> — <Name> | Economic Indicator`, CODE from the table (the official series id is also accepted). `tools/seo.py` (run by the orchestrator after you) owns three things: the `, <Mon YYYY> | The Tilted Gent` ending of the `<title>`, the `<!-- tg-seo -->` head block and the `<!-- tg-return -->` bar after `<body>`. Leave them as you find them; never write them yourself.
   E.g. `CPI — US Consumer Price Index (CPI-U) | Economic Indicator`.
 - Hero: badge = the code; meta items **Publisher · Frequency · Latest release (date, reference period) · Next release
   (date)**; "Family: Economic indicator". `.price-current` = the latest reading with its unit (`3.4%`, `+22K`, `4.2%`).

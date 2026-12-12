@@ -136,7 +136,7 @@ stock refreshes in Oct 2026 "corrected" true figures eight times).
   folder): each equal to the source at the page's 2 dp.
 - `py -3 tools/verify.py reports/<family>/<slug>_analysis.html` → PASS (header value == last chart point, 52-week
   range contains it).
-- Extract each inline `<script>` body to your temp folder and `node --check` it. LF only; no `tg-sitenav`; exactly one
+- Extract each inline `<script>` body to your temp folder and `node --check` it. `tools/seo.py` (run by the orchestrator after you) owns three things: the `, <Mon YYYY> | The Tilted Gent` ending of the `<title>`, the `<!-- tg-seo -->` head block and the `<!-- tg-return -->` bar after `<body>`. Leave them as you find them; never write them yourself. LF only; no `tg-sitenav`; exactly one
   `.tg-d` section.
 The runner re-runs verify, chart_audit (ETF and crypto), indicator_audit (indicators), node --check and the
 delta-box count itself, and commits nothing that fails.

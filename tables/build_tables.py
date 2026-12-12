@@ -155,6 +155,7 @@ class Site:
 <meta property="og:title" content="{t} — The Tilted Gent">
 <meta property="og:description" content="{d}">
 <meta property="og:url" content="https://thetiltedgent.com/tables/{url}">
+<link rel="canonical" href="https://thetiltedgent.com/tables/{url}">
 <meta property="og:image" content="https://thetiltedgent.com/assets/ttg-og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -173,7 +174,7 @@ class Site:
 
     def page(self, main: str, scripts: str = '') -> str:
         """The body: nav, the page's own content, footer, the menu script and any page scripts."""
-        return (self.nav + '\n\n' + main + '\n\n' + self.footer + '\n\n' + self.site_js + scripts
+        return (self.nav + '\n\n<main id="main">\n' + main + '\n</main>\n\n' + self.footer + '\n\n' + self.site_js + scripts
                 + '\n</body>\n</html>\n')
 
     def game_body(self, crumb: str, tabs: str, sec: str, links: str, scripts: str) -> str:

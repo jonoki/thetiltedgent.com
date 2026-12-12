@@ -22,7 +22,7 @@ An initial build covers everything a T1 refresh would (`claude/briefs/REFRESH.md
 ## Non-US listings (6 Oct 2026)
 For a company whose report uses its home-market listing (no S&P 500 requirement; identity check still applies):
 - Slug: a short lowercase name (≤ 8 letters, e.g. `tencent`, `dtelekom`) when the ticker is numeric or clashes with a library slug; otherwise the ticker. Add the slug → Yahoo symbol pair to `YAHOO_SYMBOL` in `tools/chart_audit.py` before the build.
-- `<title>` = `<EXCHANGE SYMBOL> — <Company name> | Stock Analysis`, the symbol exactly as Yahoo lists it (`0700.HK`, `DTE.DE`, `ATCO-A.ST`). No pseudo-tickers.
+- `<title>` = `<EXCHANGE SYMBOL> — <Company name> | Stock Analysis`, the symbol exactly as Yahoo lists it (`0700.HK`, `DTE.DE`, `ATCO-A.ST`). No pseudo-tickers. `tools/seo.py` (run by the orchestrator after you) owns three things: the `, <Mon YYYY> | The Tilted Gent` ending of the `<title>`, the `<!-- tg-seo -->` head block and the `<!-- tg-return -->` bar after `<body>`. Leave them as you find them; never write them yourself.
 - Price, chart and per-share figures in the listing's currency, with its marker (€, HK$, ¥, ₩, £/p, CHF …); the hero says which. `Mkt Cap:` in USD at the banner-date FX close (source named), local figure beside it.
 - Banner date = the latest settled home-market close on or before the batch date (holidays move it earlier; say which).
 - Metrics columns: Industry Avg plus the S&P 500, written by `tools/index_stats.py` like every report (Oki, 9 Oct 2026); never a home-index column. Home-index returns (DAX, Nikkei 225, Hang Seng …) go in the Context column with their levels and source. Short interest only where the market publishes it.

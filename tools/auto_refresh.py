@@ -570,7 +570,7 @@ def main_checkout() -> str:
     return os.path.dirname(common)
 
 
-GENERATED = ('data/',)   # files the tools write; a conflict in them is healed by regenerating
+GENERATED = ('data/', 'sitemap.xml')   # files the tools write; a conflict in them is healed by regenerating
 
 
 def merge_base(wt: str, base: str) -> None:
@@ -584,12 +584,12 @@ def merge_base(wt: str, base: str) -> None:
         run(['git', 'merge', '--abort'], wt)
         raise RuntimeError(f'merging {base} conflicts outside generated data: {conflicted}; merge aborted, branch unchanged')
     git(wt, 'checkout', '--theirs', '--', *conflicted)
-    for tool in ('manifest.py', 'style_tags.py', 'card_tags.py'):
+    for tool in ('manifest.py', 'style_tags.py', 'card_tags.py', 'seo.py'):
         r = run([sys.executable, f'tools/{tool}'], wt)
         if r.returncode:
             run(['git', 'merge', '--abort'], wt)
             raise RuntimeError(f'regenerating after a data conflict: {tool} exit {r.returncode}; merge aborted')
-    git(wt, 'add', '--', 'data')
+    git(wt, 'add', '--', *[p for p in ('data', 'sitemap.xml') if os.path.exists(os.path.join(wt, p))])
     git(wt, 'commit', '-q', '-m', f'Merge {base}: generated data conflict ({", ".join(conflicted)}) healed by regenerating',
         '-m', 'Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>')
 
@@ -809,14 +809,15 @@ def finish(wt: str, qdir: str, day: str, rid: str, outcomes: list[Outcome], wait
     checks, push the review branch and publish it to main when they pass (an ALERT when it can't); collect the
     checkers' PITFALLS lines; write the summary and return it."""
     if any(o['verdict'] == 'committed' for o in outcomes):
-        tools = (('asset_cards.py',) if assets else ()) + ('manifest.py', 'style_tags.py', 'card_tags.py')
+        tools = (('asset_cards.py',) if assets else ()) + ('manifest.py', 'style_tags.py', 'card_tags.py', 'seo.py')   # seo.py: the refreshed reports' titles, head blocks and the sitemap
         for tool in tools:
             r = run([sys.executable, f'tools/{tool}'], wt)
             notes.append(f"- {tool}: exit {r.returncode}")
-        paths = ['data'] + (['reports/index.html', 'learn/indicators/index.html'] if assets else [])
-        git(wt, 'add', '--', *paths)
-        if git(wt, 'status', '--porcelain', '--', *paths).strip():
-            what = 'Asset cards, manifest, style and card tags' if assets else 'Manifest, style and card tags'
+        paths = ['data', 'reports', 'sitemap.xml'] + (['reports/index.html', 'learn/indicators/index.html'] if assets else [])
+        git(wt, 'add', '-u', '--', 'reports')   # tracked reports only: seo.py rewrote the refreshed ones' head blocks
+        git(wt, 'add', '--', *[p for p in paths if p != 'reports'])
+        if git(wt, 'diff', '--cached', '--name-only').strip():   # staged only: an untracked file in reports/ is not ours
+            what = 'Asset cards, manifest, style and card tags, SEO tags' if assets else 'Manifest, style and card tags, SEO tags'
             git(wt, 'commit', '-q', '-m', f'{what} rebuilt after the unattended refreshes',
                 '-m', 'Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>')
         checks = run([sys.executable, 'tools/run_checks.py'], wt, 1800)

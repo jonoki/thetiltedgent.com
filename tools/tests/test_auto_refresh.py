@@ -326,7 +326,7 @@ class MergeBase(unittest.TestCase):
         g = lambda *a: subprocess.run(['git', *a], cwd=d, capture_output=True, text=True, check=True)
         g('init', '-q', '-b', 'main'); g('config', 'user.email', 't@t'); g('config', 'user.name', 't')
         os.makedirs(os.path.join(d, 'tools'), exist_ok=True)
-        for tool in ('manifest.py', 'style_tags.py', 'card_tags.py'):   # stand-ins for the real generators
+        for tool in ('manifest.py', 'style_tags.py', 'card_tags.py', 'seo.py'):   # stand-ins for the real generators
             open(os.path.join(d, 'tools', tool), 'w').write('pass\n')
         os.makedirs(os.path.dirname(os.path.join(d, path)), exist_ok=True)
         open(os.path.join(d, path), 'w').write('base\n'); g('add', '-A'); g('commit', '-q', '-m', 'base')

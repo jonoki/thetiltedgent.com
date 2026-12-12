@@ -78,7 +78,7 @@ TAGS: dict[str, dict[str, str]] = {
 }
 MAX_TAGS = 3
 ID = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
-STAMP = '20261022b'       # ?v= on glossary.css / glossary.js: bump when either changes
+STAMP = '20261212a'       # ?v= on glossary.css / glossary.js: bump when either changes
 TERMS_JSON = os.path.join('data', 'terms.json')
 SHORT_WORDS, EXAMPLE_WORDS = 20, 25
 CTX_LABEL = {'futures': 'In futures', 'options': 'In options', 'bonds': 'In bonds', 'stocks': 'In stocks',
@@ -332,6 +332,16 @@ def page_html(page: str, doc: dict[str, Any]) -> str:
 <meta name="color-scheme" content="dark">
 <title>{h['title']}</title>
 <meta name="description" content="{h['desc']}">
+<link rel="canonical" href="https://thetiltedgent.com/learn/table-talk/{page}.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Tilted Gent">
+<meta property="og:title" content="{h['title']}">
+<meta property="og:description" content="{h['desc']}">
+<meta property="og:url" content="https://thetiltedgent.com/learn/table-talk/{page}.html">
+<meta property="og:image" content="https://thetiltedgent.com/assets/ttg-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/assets/ttg-favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
