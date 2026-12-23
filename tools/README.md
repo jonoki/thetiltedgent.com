@@ -191,6 +191,18 @@ calendar, not the home market's. Coverage on 8 Oct 2026: all 63 home listings an
 (dates from stockanalysis for 59 home listings, the IR file for 5, HKEX for 2, some from more than one; 15 home
 listings had only an estimated next date).
 
+## Daily homepage headlines
+
+The 06:30 Halifax `--tiers T1` job runs `home_headlines.py` even when no reports are due.
+It chooses a dated market story from the Morning Line feed and an editorial poker story
+from PokerNews RSS, then publishes changes to `data/home_headlines.json` through the usual checks.
+The daily summary records each feed separately. Filtered runs, dry runs, other lanes and T2 runs skip this step.
+
+Preview with `python -X utf8 tools/home_headlines.py --dry-run`. Omit `--dry-run` to update the local JSON only.
+On Windows, Python needs the `tzdata` package for Eastern dates. A same-day selection stays put.
+If either feed fails or has no newer eligible story, its saved link keeps its original date.
+The homepage falls back to section links after four days for markets and seven for gambling.
+
 ## `auto_refresh.py` — unattended refreshes, published when the checks pass
 
     py -3 tools/auto_refresh.py --dry-run          # what would run today, and the first builder prompt

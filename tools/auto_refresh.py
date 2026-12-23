@@ -803,12 +803,31 @@ def run_all(work: list[dict], wt: str, qdir: str, rid: str, attempts: dict[str, 
         return list(ex.map(lambda i: refresh_one(i, wt, logs, lock, args.data_layer, models), work))
 
 
+def refresh_headlines(wt: str, notes: list[str]) -> bool:
+    """Commit only changed, dated stories. A feed outage must not block report refreshes."""
+    path = 'data/home_headlines.json'
+    try:
+        result = run([sys.executable, '-X', 'utf8', 'tools/home_headlines.py'], wt, 60)
+    except subprocess.TimeoutExpired:
+        notes.append('- Homepage headlines: timed out')
+        return False
+    if result.returncode:
+        notes.append(f'- Homepage headlines: failed (exit {result.returncode})')
+        return False
+    notes.extend('- Homepage ' + line for line in result.stdout.splitlines())
+    if not git(wt, 'diff', '--name-only', 'HEAD', '--', path).strip():
+        return False
+    git(wt, 'commit', '-q', '-m', 'Update the dated homepage headlines', '--', path)
+    return True
+
+
 def finish(wt: str, qdir: str, day: str, rid: str, outcomes: list[Outcome], waiting: list[dict], notes: list[str],
-           assets: bool = False) -> str:
+           assets: bool = False, headlines: bool = False) -> str:
     """After the reports: rebuild the generated files (the asset cards too in an asset run) and commit them, run the
     checks, push the review branch and publish it to main when they pass (an ALERT when it can't); collect the
     checkers' PITFALLS lines; write the summary and return it."""
-    if any(o['verdict'] == 'committed' for o in outcomes):
+    reports_changed = any(o['verdict'] == 'committed' for o in outcomes)
+    if reports_changed:
         tools = (('asset_cards.py',) if assets else ()) + ('manifest.py', 'style_tags.py', 'card_tags.py', 'seo.py')   # seo.py: the refreshed reports' titles, head blocks and the sitemap
         for tool in tools:
             r = run([sys.executable, f'tools/{tool}'], wt)
@@ -820,6 +839,14 @@ def finish(wt: str, qdir: str, day: str, rid: str, outcomes: list[Outcome], wait
             what = 'Asset cards, manifest, style and card tags, SEO tags' if assets else 'Manifest, style and card tags, SEO tags'
             git(wt, 'commit', '-q', '-m', f'{what} rebuilt after the unattended refreshes',
                 '-m', 'Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>')
+    # A headline-only run must never release unrelated work left on the review branch.
+    headlines_changed = False
+    if headlines:
+        if not reports_changed and git(wt, 'diff', '--name-only', 'origin/main', 'HEAD').strip():
+            notes.append('- Homepage headlines: skipped while unpublished changes await review')
+        else:
+            headlines_changed = refresh_headlines(wt, notes)
+    if reports_changed or headlines_changed:
         checks = run([sys.executable, 'tools/run_checks.py'], wt, 1800)
         notes.append('- run_checks: ' + ' / '.join(ln for ln in checks.stdout.splitlines() if ln[:4] in ('ok  ', 'FAIL', 'SKIP')))
         push = run(['git', 'push', '-q', 'origin', BRANCH], wt)
@@ -886,7 +913,11 @@ def run_stocks(args: argparse.Namespace) -> int:
     print(q.stdout.strip())
     qdir = os.path.join(wt, 'tasks', 'queue')
     with open(os.path.join(qdir, 'queue.json'), encoding='utf-8') as fh:
-        items = json.load(fh)['items']
+        queue = json.load(fh)
+    items = queue['items']
+    notes = []
+    if queue.get('calendar_failures'):
+        notes.append(f"- Earnings calendar incomplete: {len(queue['calendar_failures'])} failed requests. See queue.json.")
     attempts = load_attempts(qdir)
     tiers = tuple(t.strip().upper() for t in args.tiers.split(',') if t.strip())
     if args.moves:
@@ -907,7 +938,8 @@ def run_stocks(args: argparse.Namespace) -> int:
         return 0
     rid = run_id(day, tiers, moves=bool(args.moves))
     outcomes = run_all(work, wt, qdir, rid, attempts, args)
-    print(finish(wt, qdir, day, rid, outcomes, waiting, []))
+    daily = tiers == ('T1',) and not (args.only or args.moves or args.lane) and args.base == 'origin/main'
+    print(finish(wt, qdir, day, rid, outcomes, waiting, notes, headlines=daily))
     return 0 if all(o['verdict'] == 'committed' for o in outcomes) else 1
 
 
