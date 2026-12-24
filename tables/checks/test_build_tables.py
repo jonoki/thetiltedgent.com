@@ -82,7 +82,8 @@ class TablesBuilder(unittest.TestCase):
         self.assertEqual(site.sections, {'dice': '<section class="game" id="dice">D</section>'})
         head = site.head('Dice & Co', 'A "fair" game', 'dice.html', og_type='website')
         self.assertIn("<script>document.documentElement.classList.add('js');</script>", head)
-        self.assertIn('<link rel="stylesheet" href="/assets/site.css">\n<link rel="stylesheet" href="tables.css">', head)
+        self.assertRegex(head, r'<link rel="stylesheet" href="/assets/site\.css">\n'
+                               r'<link rel="stylesheet" href="tables\.css\?v=\d{8}[a-z]?">')
         self.assertIn('<title>Dice &amp; Co — The Tilted Gent</title>', head)
         self.assertIn('content="A &quot;fair&quot; game"', head)
         self.assertIn('og:type" content="website"', head)

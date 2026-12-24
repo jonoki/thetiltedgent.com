@@ -38,6 +38,22 @@
   .missing{max-width:640px;margin:80px auto;padding:0 28px;text-align:center;color:var(--dim);}
   .missing h1{font-family:'Cinzel',Georgia,serif;color:var(--cream);font-size:26px;margin-bottom:12px;}
   .missing a{color:var(--gold);}
+  .sublinks{align-items:center;gap:18px;}
+  .subrow{padding-block:3px;}
+  .subrow a{display:flex;align-items:center;min-height:44px;}
+  #jump{min-height:44px;max-width:min(34vw,300px);background:var(--bg2);color:var(--cyan-neon);font:500 14px var(--sans);border:0;padding:0 4px;cursor:pointer;}
+  .newres{padding-top:4px;}
+  .newres .edition{color:var(--dim);margin-left:12px;white-space:nowrap;}
+  @media(max-width:720px){
+    .subrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;letter-spacing:0;font-size:12px;}
+    .sublinks{display:contents;}
+    .sublinks .back{grid-column:1;grid-row:1;color:var(--gold-hi);}
+    #jump{grid-column:2;grid-row:1;width:100%;max-width:100%;min-width:0;}
+    #crumb{display:none;}
+    .newres .edition{display:inline-block;margin:0 0 0 6px;}
+    .newres{padding-top:0;}
+    .newres .k{letter-spacing:1px;}
+  }
 </style>
 </head>
 <body>
@@ -80,6 +96,7 @@
 <div class="subbar">
   <div class="subrow">
     <span id="crumb"><span class="tick">—</span></span>
+    <select id="jump" aria-label="Jump to report section" hidden><option value="">Sections</option><option value="top">Top of report</option></select>
     <span class="sublinks"><a href="/learn/table-talk/finance.html">GLOSSARY</a><a class="back" href="./">&larr; ALL REPORTS</a></span>
   </div>
   <p class="newres" id="newres" hidden></p>
@@ -140,13 +157,58 @@
       e.classList.add(e.getBoundingClientRect().width > 700 ? 'tg-lift' : 'tg-tilt');
     });
   }
+  function readingTools(d){
+    var style=d.createElement('style');
+    style.textContent=':root{--text-dim:#9aaac0!important;} .section-title{scroll-margin-top:14px;}'+
+      '@media(max-width:480px){canvas{max-width:100%;}.ticker-block{flex-wrap:wrap;gap:8px 14px;}}'+
+      '.ttg-small{font-size:12px!important;} .ttg-muted{color:#9aaac0!important;}';
+    d.head.appendChild(style);
+    // Batch the measurements before writes. Leave drawing surfaces, icons and logos alone.
+    var small=[], muted=[];
+    d.querySelectorAll('body *:not(script,style)').forEach(function(el){
+      if(el.closest('svg,canvas') || !Array.from(el.childNodes).some(function(n){return n.nodeType===3 && n.data.trim();})) return;
+      var cs=d.defaultView.getComputedStyle(el), size=parseFloat(cs.fontSize);
+      if(size>0 && size<12) small.push(el);
+      if(cs.color==='rgb(100, 116, 139)') muted.push(el);
+    });
+    small.forEach(function(el){el.classList.add('ttg-small');});
+    muted.forEach(function(el){el.classList.add('ttg-muted');});
+    var select=document.getElementById('jump');
+    var sections=d.querySelectorAll('.section-title');
+    if(!sections.length) sections=d.querySelectorAll('h2'); // HD and UNH
+    select.options.length=2;
+    sections.forEach(function(el,i){
+      var label=el.textContent.replace(/\s+/g,' ').trim();
+      if(label) select.add(new Option(label,String(i)));
+    });
+    select.hidden=!sections.length;
+    select.onchange=function(){
+      if(!select.value) return;
+      if(select.value==='top') d.defaultView.scrollTo(0,0);
+      else {
+        var el=sections[Number(select.value)];
+        el.setAttribute('tabindex','-1');
+        el.focus({preventScroll:true});
+        el.scrollIntoView({block:'start'});
+      }
+      select.value='';
+    };
+  }
   var main = document.getElementById('main');
   var crumb = document.getElementById('crumb');
   // stock reports sit at the root of reports/; ETF, crypto, bond and indicator reports in a family folder (r=etf/voo)
   var m = /^(?:(etf|crypto|fixed|indicators)\/)?([a-z0-9]{1,9})$/.exec(r);
   var indicator = !!(m && m[1] === 'indicators');
+  var back = document.querySelector('.subrow a.back');
+  if(m && !m[1] && params.has('list')){
+    var from=new URLSearchParams(params.get('list')), list=new URLSearchParams();
+    ['q','i','x','s','sort','tag'].forEach(function(k){if(from.has(k)) list.set(k,from.get(k));});
+    if(list.toString()){
+      back.href='./?'+list.toString();
+      back.textContent='\u2190 RESULTS';
+    }
+  }
   if(m && m[1]){
-    var back = document.querySelector('.subrow a.back');
     // an indicator goes back to its hub under Learn; the other families to their tab of the reports page
     if(back && indicator){ back.href = '/learn/indicators/'; back.innerHTML = '&larr; ALL INDICATORS'; }
     else if(back) back.href = './?f=' + m[1];
@@ -171,6 +233,7 @@
         document.title = d.title.replace(/(?:, [A-Z][a-z]{2} \d{4})? \| The Tilted Gent$/, '') + ' — The Tilted Gent';   // the report's own title carries the brand (tools/seo.py)
         if (window.tgTips) window.tgTips(d);   // label tooltips (tips.js, data/report_labels.json)
         subheads(d);
+        readingTools(d);
         // concept tooltips (assets/site.js, data/terms.json); the report's family picks the right sense of a word
         var fam = r.indexOf('/') > 0 ? r.split('/')[0] : '';
         d.body.setAttribute('data-ctx', {etf: 'funds', crypto: 'crypto', fixed: 'bonds rates', indicators: 'rates fed'}[fam] || 'stocks');
@@ -185,7 +248,11 @@
       function long(iso){return new Date(iso+'T00:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});}
       var el=document.getElementById('newres');
       el.innerHTML='<span class="k">NEW RESULTS</span>';
-      el.appendChild(document.createTextNode(nr[3]+' reported results on '+long(nr[0])+', after this edition. Figures below are as of '+long(nr[2])+'.'));
+      el.appendChild(document.createTextNode(nr[3]+' reported '+long(nr[0])+'.'));
+      var edition=document.createElement('span');
+      edition.className='edition';
+      edition.textContent='Figures as of '+long(nr[2])+'.';
+      el.appendChild(edition);
       el.hidden=false;
     }).catch(function(){});
   } else {

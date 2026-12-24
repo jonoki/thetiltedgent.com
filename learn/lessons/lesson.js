@@ -674,3 +674,20 @@
             'reit-sim':reit,'pref-sim':pref,'cry-sim':crypto};
   for(var id in MODS){ var node=document.getElementById(id); if(node) MODS[id](node); }
 })();
+
+// The contents remain fully visible without scripting and on larger screens.
+(function(){
+  const toc = document.querySelector('.toc');
+  const button = toc?.querySelector('button[aria-controls="sections"]');
+  if (!button) return;
+  function expand(open) {
+    button.setAttribute('aria-expanded', String(open));
+    toc.classList.toggle('expanded', open);
+  }
+  toc.classList.add('ready');
+  button.addEventListener('click', () => expand(!toc.classList.contains('expanded')));
+  toc.addEventListener('click', e => { if (e.target.closest('a')) expand(false); });
+  toc.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && toc.classList.contains('expanded')) { expand(false); button.focus(); }
+  });
+})();
