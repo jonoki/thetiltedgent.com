@@ -159,7 +159,7 @@ Crosses the Nasdaq earnings calendar (one file per day, cached once per user in 
 re-fetched each run) with each report's as-of date from the manifest. For every report whose company reported
 after its as-of: the release date and time, the T+2 as-of (NYSE holidays built in, `claude/briefs/REFRESH.md`),
 the status (upcoming, waiting for T+2, due, overdue after 5 sessions), the first-session move (Yahoo daily
-closes) and the tier: T1 for Dow 30, Nasdaq-100, a market cap of $200B or more, an EPS surprise of 10% or more,
+closes) and the tier: T1 for Dow 30, Nasdaq-100, an EPS surprise of 10% or more,
 or a first-session move of 5% or more; T2 otherwise (the builder may still raise it on guidance or news).
 Writes `tasks/queue/queue.json` and `tasks/queue/today.md`, never the repo: `tasks/` is excluded from git.
 Nasdaq often drops a release's time once it has happened; the queue keeps the time an earlier fetch saw, and
@@ -167,6 +167,26 @@ with no time at all it assumes after the close (the later T+2) and takes the lar
 Exits 1 if any calendar day could not be fetched, or any page of the global calendar (below) failed.
 The prints of the names Nasdaq does not list come from `global_calendar.py` and are added to Nasdaq's; queue.json
 carries its coverage under `global_calendar` (names looked up, how many have a date, which have none).
+
+### Recovery during a calendar outage
+
+After three consecutive failed requests the queue reads remaining dates from cache.
+A cached forecast cannot establish that a company reported, even after seven days.
+The US queue accepts reported EPS, an explicit last earnings date from Stock Analysis,
+or a dated issuer release in `data/earnings_recovery.json`. The exclusions in that file
+apply only to exact ticker/date pairs. New entries need an issuer or filing URL.
+
+The US backup uses the global calendar's robots rules and request spacing. It checks
+unresolved dates first, then rotates through the least recently checked stocks, up
+to 120 pages or seven minutes per pass. Its private cache is us-stockanalysis.json.
+Provisional fallback schedules stay private. Pending releases block price-only updates.
+The daily run also takes due T2 reports for the listed catch-up releases, subject
+to normal settlement, attempt limits, independent checking and publishing gates.
+They drop out when covered. Other T2 reports keep their weekly schedule.
+
+The queue summary and run log flag incomplete coverage and return a nonzero status
+even when verified work publishes. Look in today.md for missing dates and in
+queue.json under recovery for evidence, held schedules and gaps.
 
 ## `global_calendar.py` — earnings dates for the names Nasdaq does not list
 

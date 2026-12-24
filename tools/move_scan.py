@@ -91,7 +91,9 @@ def scan(records: dict[str, rd.ReportRecord], queued: set[str], closes: Callable
 def queued_slugs(qdir: str) -> set[str]:
     """Reports with results in the refresh queue window (queue.json, written by refresh_queue.py)."""
     with open(os.path.join(qdir, 'queue.json'), encoding='utf-8') as fh:
-        return {i['slug'] for i in json.load(fh)['items']}
+        queue = json.load(fh)
+        pending = queue.get('recovery', {}).get('pending', [])
+        return {i['slug'] for i in queue['items'] + pending}
 
 
 def write(path: str, moves: list[Move], failures: list[str]) -> None:

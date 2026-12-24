@@ -15,7 +15,7 @@ import time
 import urllib.error
 import urllib.request
 from http.client import HTTPException
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 import repodata as rd
 import reportlib as rl
@@ -85,6 +85,8 @@ class Item(TypedDict):
     sessions_since_release: int
     tier: Literal['T1', 'T2']
     triggers: list[str]
+    catch_up: NotRequired[bool]
+    source: NotRequired[str]
     eps: float | None
     eps_forecast: float | None
     surprise_pct: float | None
@@ -162,18 +164,72 @@ def get_json(url: str, headers: dict[str, str]) -> dict:
     return json.loads(body)
 
 
-def calendar_day(day: Date, today: Date, cache: str) -> list[Print]:
+def read_calendar(path: str, day: Date) -> dict:
+    try:
+        with open(path, encoding='utf-8') as fh:
+            body = json.load(fh)
+        checked_rows(body, day)
+        return body
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
+def checked_rows(body: dict, day: Date) -> list[Print]:
+    data = body.get('data')
+    if (body.get('status') or {}).get('rCode', 200) != 200 or not isinstance(data, dict) or 'rows' not in data:
+        raise ValueError('invalid Nasdaq response')
+    if data.get('asOf') and datetime.datetime.strptime(data['asOf'], '%a, %b %d, %Y').date() != day:
+        raise ValueError('Nasdaq returned a different date')
+    if data['rows'] is not None and not isinstance(data['rows'], list):
+        raise ValueError('invalid calendar rows')
+    return parse_calendar(body, day.isoformat())
+
+
+def calendar_day(day: Date, today: Date, cache: str, *, paused: bool = False) -> list[Print]:
     """One day's prints, from the cache unless the day is recent enough to still change."""
     path = os.path.join(cache, f'{day.isoformat()}.json')
-    cached: dict = {}
-    if os.path.exists(path):
-        with open(path, encoding='utf-8') as fh:
-            cached = json.load(fh)
-        if (today - day).days > RECHECK_DAYS:
+    cached = read_calendar(path, day)
+    if cached and (today - day).days > RECHECK_DAYS:
+        # A pre-release file cannot become a settled calendar simply by aging.
+        fetched = cached.get('_fetched') or Date.fromtimestamp(os.path.getmtime(path)).isoformat()
+        if fetched > day.isoformat():
             return parse_calendar(cached, day.isoformat())
-    body = keep_known_times(get_json(NASDAQ_CAL.format(day=day.isoformat()), NASDAQ_HEADERS), cached)
+    if paused:
+        raise TimeoutError('not attempted after three consecutive failures')
+    body = get_json(NASDAQ_CAL.format(day=day.isoformat()), NASDAQ_HEADERS)
+    rows = checked_rows(body, day)
+    if not rows and cached and (cached['data'].get('rows') or []):
+        raise ValueError('empty response would replace known rows')
+    body = keep_known_times(body, cached)
+    body['_fetched'] = today.isoformat()
     rl.write_text(path, json.dumps(body))
     return parse_calendar(body, day.isoformat())
+
+
+def collect_calendar(start: Date, today: Date, ahead: int, cache: str):
+    prints: list[Print] = []
+    gaps: dict[str, str] = {}
+    failures = []
+    streak = 0
+    d = start
+    while d <= today + datetime.timedelta(days=ahead):
+        if d.weekday() < 5:
+            paused = streak >= 3
+            try:
+                prints += calendar_day(d, today, cache, paused=paused)
+                if not paused:
+                    streak = 0
+            except (urllib.error.URLError, HTTPException, TimeoutError, OSError, ValueError,
+                    KeyError, TypeError, AttributeError) as e:
+                streak += 1
+                day = d.isoformat()
+                cached = read_calendar(os.path.join(cache, day + '.json'), d)
+                rows = parse_calendar(cached, day)
+                prints.extend(rows)
+                gaps[day] = 'cached' if rows else 'empty cache' if cached else 'no cache'
+                failures.append(f'{day}: {e} ({gaps[day]})')
+        d += datetime.timedelta(days=1)
+    return prints, gaps, failures
 
 
 def keep_known_times(body: dict, cached: dict) -> dict:
@@ -355,35 +411,56 @@ def main(argv: list[str] | None = None) -> int:
     os.makedirs(cache, exist_ok=True)
     lib = holdings(args.repo)
     start = Date.fromisoformat(min(h['as_of'] for h in lib.values()))
-    prints: list[Print] = []
-    failed = []
-    d = start
-    while d <= today + datetime.timedelta(days=args.ahead):
-        if d.weekday() < 5:
-            try:
-                prints += calendar_day(d, today, cache)
-            except (urllib.error.URLError, HTTPException, TimeoutError, OSError, ValueError) as e:
-                failed.append(f'{d.isoformat()}: {e}')
-        d += datetime.timedelta(days=1)
-    gcal = global_prints(args.repo, {norm(p['symbol']) for p in prints}, today, cache, args.ahead)
-    prints += gcal['prints']
+    import earnings_backup as backup
+    prints, gaps, failed = collect_calendar(start, today, args.ahead, cache)
+    nasdaq_symbols = {norm(p['symbol']) for p in prints if p['day'] not in gaps or p['eps'] is not None}
+    prints, recovery, issues = backup.reconcile(prints, lib, today, cache, args.repo, gaps, args.ahead)
+    failed += issues
+    verified, excluded = backup.evidence(args.repo)
+    gcal = global_prints(args.repo, nasdaq_symbols, today, cache, args.ahead)
+    for p in gcal['prints']:
+        event = norm(p['symbol']), p['day']
+        if event not in excluded:
+            prints.append(p)
     failed += gcal['failures']
+    if recovery['pending']:
+        failed.append(f"{len(recovery['pending'])} past schedules awaiting release confirmation")
+    if gcal['coverage'].get('missing'):
+        failed.append("Global calendar missing: " + ', '.join(gcal['coverage']['missing']))
     items, covered = build_items(prints, lib, today)
+    for item in items:
+        event = norm(item['ticker']), item['release']
+        if event in verified:
+            item['catch_up'] = True
+        source = recovery['sources'].get(' '.join(event))
+        if source:
+            item['source'] = source
     generated = datetime.datetime.now().isoformat(timespec='minutes')
     counts = {st: sum(i['status'] == st for i in items) for st in ('overdue', 'due', 'waiting', 'upcoming')}
     rd.write_json(os.path.join(out_dir, 'queue.json'), {
         'generated_at': generated, 'today': today.isoformat(), 'calendar_from': start.isoformat(),
         'rules': {'t1_surprise_pct': T1_SURPRISE_PCT, 't1_move_pct': T1_MOVE_PCT,
                   'due_within_sessions': DUE_WITHIN_SESSIONS},
-        'counts': counts, 'prints_already_covered': covered, 'calendar_failures': failed,
+        'counts': counts, 'prints_already_covered': covered, 'calendar_failures': failed, 'recovery': recovery,
         'global_calendar': gcal['coverage'], 'items': items}, indent=1)
+    warning = ''
+    if failed:
+        warning = (f'**Calendar incomplete** — {len(gaps)} Nasdaq dates affected, '
+                   f"{len(recovery['sources'])} releases backed by secondary sources. "
+                   'The counts below may be incomplete.\n\n' + '\n'.join('- ' + f for f in failed) + '\n\n')
+    if recovery['pending']:
+        warning += 'Held for release verification: ' + ', '.join(
+            f"{r['ticker']} ({r['day']})" for r in recovery['pending']) + '\n\n'
+    if recovery['schedules']:
+        warning += 'Provisional dates (not releases): ' + ', '.join(
+            f"{r['ticker']} ({r['day']})" for r in recovery['schedules']) + '\n\n'
     with open(os.path.join(out_dir, 'today.md'), 'w', encoding='utf-8', newline='\n') as fh:
         alert_path = os.path.join(out_dir, 'ALERT.txt')   # written by auto_refresh.py when a run fails
         alert_text = open(alert_path, encoding='utf-8').read() if os.path.exists(alert_path) else ''
-        fh.write(today_md(items, today, generated, alert_text))
+        fh.write(warning + today_md(items, today, generated, alert_text))
     print(f"queue {today}: " + ' · '.join(f'{k} {v}' for k, v in counts.items())
           + f" · covered {covered}" + (f" · global dated {gcal['coverage']['dated']}/{gcal['coverage']['names']}"
-                                       if gcal['coverage'] else '') + (f" · CALENDAR FAILURES {len(failed)}" if failed else ''))
+                                       if gcal['coverage'] else '') + (f" · CALENDAR WARNINGS {len(failed)}" if failed else ''))
     return 1 if failed else 0
 
 

@@ -231,7 +231,8 @@ def builder_prompt(i: dict, wt: str, data: DataLayer | None = None) -> str:
         why = (f"The queue tiers it {i['tier']} ({', '.join(i['triggers'])})." if i['triggers'] else
                f"The queue tiers it {i['tier']}; decide T1 vs T2 honestly per REFRESH.md TASK B (guidance, news).")
         what = 'Earnings refresh'
-        why_now = (f"Print: released {i['release']} ({i['timing']} per Nasdaq; confirm the time yourself), fiscal "
+        evidence = f"Check the release at {i['source']}. " if i.get('source') else ''
+        why_now = (evidence + f"Print: released {i['release']} ({i['timing']} per queue; confirm the time yourself), fiscal "
                    f"quarter {i['fiscal_quarter']}. {surprise}{move}{why} The T+2 close ({i['t2']}) has settled; use "
                    "the most recent settled close with an Adj. Close row as the new as-of.")
     return (f"{what} of ONE report: {i['ticker']}, slug `{i['slug']}`, file reports/{i['slug']}_analysis.html "
@@ -912,24 +913,32 @@ def run_stocks(args: argparse.Namespace) -> int:
     q = run([sys.executable, 'tools/refresh_queue.py', '--repo', wt], wt, 1800)
     print(q.stdout.strip())
     qdir = os.path.join(wt, 'tasks', 'queue')
+    if q.returncode not in (0, 1) or not q.stdout.startswith('queue ' + day + ':'):
+        raise RuntimeError('Calendar build did not complete. Refusing to reuse an old queue. ' + q.stderr[-500:])
     with open(os.path.join(qdir, 'queue.json'), encoding='utf-8') as fh:
         queue = json.load(fh)
+    if queue.get('today') != day:
+        raise RuntimeError('Calendar date does not match this run.')
     items = queue['items']
     notes = []
     if queue.get('calendar_failures'):
-        notes.append(f"- Earnings calendar incomplete: {len(queue['calendar_failures'])} failed requests. See queue.json.")
+        notes.append(f"- Earnings calendar incomplete: {len(queue['calendar_failures'])} warnings. See today.md and queue.json.")
     attempts = load_attempts(qdir)
     tiers = tuple(t.strip().upper() for t in args.tiers.split(',') if t.strip())
+    daily = tiers == ('T1',) and not (args.only or args.moves or args.lane) and args.base == 'origin/main'
     if args.moves:
         tiers = ('T1',)
         work = select(move_items(args.moves, rd.load_report_records(wt)), attempts, 0, args.only, tiers)
         waiting: list[dict] = []
     else:
         work = select(items, attempts, args.t2_cap, args.only, tiers)
+        if daily:
+            # Only issuer-verified releases in the recovery list may join the morning T1 run as T2s.
+            work += select([i for i in items if i.get('catch_up')], attempts, 0, tiers=('T2',))
         waiting = [i for i in items if i['status'] in TIER_ORDER and i not in work and (not args.only or i['slug'] in args.only)]
         if 'T1' in tiers and not args.only:   # the daily run also takes the price moves (Oki, 11 Dec 2026)
             work += price_moves(wt, qdir, attempts, {i['slug'] for i in work})
-    print(f'run {day}: ' + (', '.join(f"{i['ticker']} {i['tier']}" for i in work) or 'nothing due'))
+    print(f'run {day}: ' + (', '.join(f"{i['ticker']} {i['tier']}" for i in work) or ('no verified work due, calendar incomplete' if notes else 'nothing due')))
     if args.dry_run:
         for i in work[:1]:
             demo: DataLayer = {'facts': '<run>/<slug>/facts.json', 'stale': '<run>/<slug>/stale_hits.txt',
@@ -938,9 +947,8 @@ def run_stocks(args: argparse.Namespace) -> int:
         return 0
     rid = run_id(day, tiers, moves=bool(args.moves))
     outcomes = run_all(work, wt, qdir, rid, attempts, args)
-    daily = tiers == ('T1',) and not (args.only or args.moves or args.lane) and args.base == 'origin/main'
     print(finish(wt, qdir, day, rid, outcomes, waiting, notes, headlines=daily))
-    return 0 if all(o['verdict'] == 'committed' for o in outcomes) else 1
+    return 0 if not queue.get('calendar_failures') and all(o['verdict'] == 'committed' for o in outcomes) else 1
 
 
 def asset_selection(items: list[dict], attempts: dict[str, dict[str, int]], args: argparse.Namespace
