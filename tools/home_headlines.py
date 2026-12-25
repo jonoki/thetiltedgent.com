@@ -74,7 +74,7 @@ def select(slot: str, data: bytes, now: datetime) -> dict | None:
             continue
         title = ' '.join(html.unescape(title).split())
         link = link.strip()
-        if not title or len(title) > 125 or re.search(r'[\s\\<>\x00-\x1f]', link) or re.search(r'[<>]', title):
+        if not title or re.search(r'[\s\\<>\x00-\x1f]', link) or re.search(r'[<>]', title):
             continue
         if EXCLUDE.search(title + ' ' + unquote(link)):
             continue
@@ -84,7 +84,13 @@ def select(slot: str, data: bytes, now: datetime) -> dict | None:
                 continue
             if slot == 'markets':
                 source = OUTLETS.get(url.netloc.removeprefix('www.'))
-                if not source or re.search('gambling|gaming|betting|wager|poker', title, re.I):
+                # Morning Line also carries Google News RSS links. The feed appends the
+                # publisher to the title, so measure the headline after splitting it.
+                if url.netloc == 'news.google.com' and re.fullmatch(r'/rss/articles/[A-Za-z0-9_-]+={0,2}', url.path):
+                    title, _, source = title.rpartition(' - ')
+                    if not title or not 2 <= len(source) <= 30 or '-' in source:
+                        continue
+                if not source or re.search('gambling|gaming|betting|wager|poker', title + ' ' + source, re.I):
                     continue
                 published = datetime.fromisoformat(stamp)
                 score = float(score or 0)
@@ -93,7 +99,7 @@ def select(slot: str, data: bytes, now: datetime) -> dict | None:
                     continue
                 source = 'PokerNews'
                 published = parsedate_to_datetime(stamp)
-            if not published.tzinfo or published > now or not math.isfinite(score):
+            if len(title) > 125 or not published.tzinfo or published > now or not math.isfinite(score):
                 continue
             day = published.astimezone(eastern).date()
         except (ValueError, TypeError, OverflowError):

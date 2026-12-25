@@ -216,6 +216,8 @@ listings had only an estimated next date).
 The 06:30 Halifax `--tiers T1` job runs `home_headlines.py` even when no reports are due.
 It chooses a dated market story from the Morning Line feed and an editorial poker story
 from PokerNews RSS, then publishes changes to `data/home_headlines.json` through the usual checks.
+Market links may be direct publisher URLs or Google News RSS article links in the brief.
+For RSS links the final publisher suffix is displayed as the source and excluded from the 125-character limit.
 The daily summary records each feed separately. Filtered runs, dry runs, other lanes and T2 runs skip this step.
 
 Preview with `python -X utf8 tools/home_headlines.py --dry-run`. Omit `--dry-run` to update the local JSON only.

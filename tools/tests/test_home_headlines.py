@@ -34,6 +34,19 @@ class Headlines(unittest.TestCase):
                      market(score=1), market(title='Latest &amp; strongest', score=6))
         self.assertEqual(hh.select('markets', feed, NOW)['title'], 'Latest & strongest')
 
+    def test_google_news_article_from_morning_line(self):
+        url = 'https://news.google.com/rss/articles/CBMi_12-A?oc=5'
+        title = 'Markets - ' + 'x' * 115
+        item = market(title=title + ' - Yahoo! Finance Canada', link=url)
+        expected = dict(title=title, source='Yahoo! Finance Canada', url=url, date='2026-12-23')
+        self.assertEqual(hh.select('markets', brief(item), NOW), expected)
+        for edits in ({'title': 'Missing publisher'}, {'title': 'Markets - Sponsored'},
+                      {'title': 'Markets - Poker News'}, {'title': 'X' + item['title']},
+                      {'link': url.replace('google.com', 'google.com.evil')},
+                      {'link': url.replace('/rss/articles/', '/redirect/')},
+                      {'link': url.replace('CBMi_12-A', '')}):
+            self.assertIsNone(hh.select('markets', brief({**item, **edits}), NOW), edits)
+
     def test_wrong_source_promo_future_and_expired(self):
         feed = brief(market(link='https://cnbc.com@other.net/story'), market(link='http://cnbc.com/a'),
                      market(title='Sponsored story'), market(published_utc='2026-12-23T16:00:00Z'),
