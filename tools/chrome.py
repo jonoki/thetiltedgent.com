@@ -80,7 +80,7 @@ CTA = ('Take a Seat', '/tables/casino-games.html')   # Oki, 8 Oct 2026: the Tabl
 JS_CLASS = "<script>document.documentElement.classList.add('js');</script>"   # the menu starts closed
 # Bump ASSET_V whenever site.css or site.js changes: Pages caches for ten minutes, and new nav markup with the old
 # stylesheet shows an unstyled menu. write_chrome replaces any older stamp.
-ASSET_V = '20261013a'
+ASSET_V = '20261228a'
 SITE_CSS = f'<link rel="stylesheet" href="/assets/site.css?v={ASSET_V}">'
 SITE_JS = f'<script src="/assets/site.js?v={ASSET_V}" defer></script>'
 OLD_SITE_CSS = re.compile(r'<link rel="stylesheet" href="/assets/site\.css(?:\?v=[^"]*)?">')
@@ -116,7 +116,9 @@ PAGES = [  # (path, active nav key or None, has a footer)
 SITE_FINE = ("<b>The fine print (we read it, so should you):</b> Everything on this site is education and entertainment, "
              "not financial advice, investment advice, or an inducement to gamble. I'm a CFA charterholder, not <i>your</i> advisor. "
              "Markets can take your money; casinos are designed to. If gambling stops being fun, that's the game telling you "
-             "something — help exists and taking it is the +EV play.")
+             'something — help exists (<a href="https://www.gamblingtherapy.org/">Gambling Therapy</a> online, '
+             '<a href="https://www.responsiblegambling.org/for-the-public/problem-gambling-help/help-for-canadians/">'
+             'helplines in Canada</a>) and taking it is the +EV play.')
 
 
 def nav_item(item: NavLink | NavMenu, active: str | None) -> str:

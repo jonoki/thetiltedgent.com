@@ -107,7 +107,10 @@ HEAD = {
         callout='<b>The fine print, table edition.</b> Everything here is education and entertainment, not gambling '
                 'advice, and no definition on this page is an invitation to go test it. Figures are the standard '
                 'published game math the game pages use; the table in front of you may differ, and its posted rules '
-                'win. If gambling stops being fun, that&rsquo;s the game telling you something; help exists, and '
+                'win. If gambling stops being fun, that&rsquo;s the game telling you something; help exists '
+                '(<a href="https://www.gamblingtherapy.org/">Gambling Therapy</a> online, '
+                '<a href="https://www.responsiblegambling.org/for-the-public/problem-gambling-help/help-for-canadians/">'
+                'helplines in Canada</a>), and '
                 'taking it is the +EV play.'),
 }
 
