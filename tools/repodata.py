@@ -152,10 +152,10 @@ def parse_index_cards(repo: str = ROOT) -> dict[str, IndexCard]:
     t = rl.read_text(os.path.join(repo, 'reports', 'index.html'))   # FileNotFoundError, like the other loaders
     sector_of = {}
     for g in re.finditer(r'<section class="sgroup" data-s="([a-z]+)">(.*?)</section>', t, re.S):
-        for sl in re.findall(r'href="view\.html\?r=([a-z0-9.\-]+)"', g.group(2)):
+        for sl in re.findall(r'href="([a-z0-9.\-]+)_analysis\.html"', g.group(2)):
             sector_of[sl] = g.group(1)
     card_re = re.compile(
-        r'<a class="rep"(?P<attrs>[^>]*?)href="view\.html\?r=(?P<slug>[a-z0-9.\-]+)">'
+        r'<a class="rep"(?P<attrs>[^>]*?)href="(?P<slug>[a-z0-9.\-]+)_analysis\.html">'
         r'<span class="tick">(?P<tick>[^<]+)</span>'
         r'<h3>(?P<name>.*?)</h3>'
         r'<span class="sect">(?P<ind>[^<]*)</span>'

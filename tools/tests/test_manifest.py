@@ -43,9 +43,9 @@ class ManifestRecords(unittest.TestCase):
             self.assertEqual(rd.load_report_records(repo), {'apa': {'slug': 'apa', 'price': 43.81}})
 
     INDEX = ('<section class="sgroup" data-s="industrials">'
-             '<a class="rep" data-sp="1999-01-01" data-ndx href="view.html?r=acme"><span class="tick">ACME</span>'
+             '<a class="rep" data-sp="1999-01-01" data-ndx href="acme_analysis.html"><span class="tick">ACME</span>'
              '<h3>Acme Widgets</h3><span class="sect">WIDGETS &amp; GEARS</span><span class="ixrow"></span></a>'
-             '<a class="rep" href="view.html?r=gone"><span class="tick">GONE</span>'
+             '<a class="rep" href="gone_analysis.html"><span class="tick">GONE</span>'
              '<h3>Gone Co</h3><span class="sect">NOTHING</span><span class="ixrow"></span></a></section>')
 
     def test_manifest_main_builds_shards_reconciles_and_prunes(self):
@@ -79,8 +79,8 @@ class ManifestRecords(unittest.TestCase):
         with tempfile.TemporaryDirectory() as repo:
             os.makedirs(os.path.join(repo, 'reports'))
             with open(os.path.join(repo, 'reports', 'index.html'), 'w', encoding='utf-8') as fh:
-                fh.write(self.INDEX.replace('<a class="rep" href="view.html?r=gone"',
-                                            '<a class="rep" data-gl="B3" href="view.html?r=gone"'))
+                fh.write(self.INDEX.replace('<a class="rep" href="gone_analysis.html"',
+                                            '<a class="rep" data-gl="B3" href="gone_analysis.html"'))
             self.assertEqual(rd.parse_index_cards(repo)['gone']['indices']['global_exchange'], 'B3')
 
 

@@ -11,7 +11,7 @@ the "What it is" line is the first sentence of its section 01, and the category 
 (add one when you add a report; the script stops if one is missing). The family tab counts are updated too.
 
 The indicator hub lists every indicator in INDICATOR_HUB, built or not: a built one (its page is in
-reports/indicators/) links to the report viewer and shows the value and date from its header, the rest show "Coming".
+reports/indicators/) links to the report and shows the value and date from its header, the rest show "Coming".
 A page in reports/indicators/ that the hub does not list stops the script; so does a built page whose header has no
 value or date."""
 import html
@@ -118,7 +118,6 @@ INDICATOR_WHY: dict[str, str] = {
     'payrolls': 'Shows whether employers are hiring, and bonds and stocks react as traders rethink the Fed.',
 }
 HUB = os.path.join('learn', 'indicators', 'index.html')
-VIEWER = '/reports/view.html?r=indicators/'
 
 
 def section_01(page: str) -> str:
@@ -165,7 +164,7 @@ def card(folder: str, path: str) -> tuple[str, str]:
         raise ValueError('expected a <title> like "VOO — Vanguard S&P 500 ETF | ETF Analysis"')
     line = quoted_definition(page) if slug in QUOTED_DEFINITION else first_sentence(page)
     e = lambda s: html.escape(s, quote=False)
-    return slug, (f'      <a class="rep asset" href="view.html?r={folder}/{slug}"><span class="tick">{e(tick)}</span>'
+    return slug, (f'      <a class="rep asset" href="{folder}/{slug}_analysis.html"><span class="tick">{e(tick)}</span>'
                   f'<h3>{e(name)}</h3><span class="sect">{e(LABEL[slug].upper())}</span>'
                   f'<div class="play"><span class="play-k">{CARD_ICON}What it is</span><p class="line">{e(line)}</p></div></a>')
 
@@ -214,14 +213,15 @@ def indicator_value(page: str) -> tuple[str, str]:
 
 
 def hub_card(slug: str, code: str, name: str, line: str, value: tuple[str, str] | None) -> str:
-    """One row on the indicator hub: a link to the report viewer with the report's header value and its date when
+    """One row on the indicator hub: a link to the report (assets/report-links.js opens it in
+    the viewer) with the report's header value and its date when
     the page is built, else marked Coming."""
     e = lambda s: html.escape(s, quote=False)
     head = f'<span class="ih"><span class="code">{e(code)}</span><h3>{e(name)}</h3></span>'
     body = (f'<span class="why">{e(INDICATOR_WHY[slug])}</span>' if slug in INDICATOR_WHY else '') + f'<p>{e(line)}</p>'
     if value:
         val = f'<span class="val"><b>{e(value[0])}</b> <span class="vd">{e(value[1])}</span></span>'
-        return (f'    <a class="card ind" href="{VIEWER}{slug}">{head}{val}{body}'
+        return (f'    <a class="card ind" href="/reports/indicators/{slug}_analysis.html">{head}{val}{body}'
                 f'<span class="more">Read the report</span></a>')
     return f'    <div class="card ind soon">{head}<span class="val"><span class="coming">Coming</span></span>{body}</div>'
 

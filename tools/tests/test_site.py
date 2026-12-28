@@ -22,7 +22,7 @@ class AssetCards(unittest.TestCase):
 
     INDEX = ('<a data-fam="stocks"><b class="fam-n">0</b></a><a data-fam="etf"><b class="fam-n">0</b></a>'
              '<a data-fam="crypto"><b class="fam-n">9</b></a><a data-fam="fixed"><b class="fam-n">9</b></a>\n'
-             '<a class="rep" href="view.html?r=aapl">AAPL</a>\n'
+             '<a class="rep" href="aapl_analysis.html">AAPL</a>\n'
              + ''.join(f'<!-- asset-cards:{f} old -->x<!-- /asset-cards:{f} -->\n' for f in ('etf', 'crypto', 'fixed')))
     VOO = ('<html><head><title>VOO — Vanguard S&amp;P 500 ETF | ETF Analysis</title></head><body><section class="section">'
            '<div class="section-title">01 What it is</div><p>What it is. VOO holds the five hundred largest US companies '
@@ -58,7 +58,7 @@ class AssetCards(unittest.TestCase):
             self.assertEqual(asset_cards.main(['--repo', repo]), 0)
             hub = rl.read_text(os.path.join(repo, asset_cards.HUB))
             index = rl.read_text(os.path.join(repo, 'reports', 'index.html'))
-        self.assertIn('<a class="card ind" href="/reports/view.html?r=indicators/sofr"><span class="ih"><span class="code">SOFR</span>', hub)
+        self.assertIn('<a class="card ind" href="/reports/indicators/sofr_analysis.html"><span class="ih"><span class="code">SOFR</span>', hub)
         self.assertIn('<span class="val"><b>3.88%</b> <span class="vd">Oct 2, 2026</span></span>', hub)
         self.assertIn('<div class="card ind soon"><span class="ih"><span class="code">CPI</span>', hub)
         self.assertEqual(hub.count('class="card ind'), sum(len(cards) for _, _, cards in asset_cards.INDICATOR_HUB))
@@ -88,6 +88,7 @@ class AssetCards(unittest.TestCase):
             self.assertEqual(asset_cards.main(['--repo', repo]), 0)
             t = rl.read_text(os.path.join(repo, 'reports', 'index.html'))
         self.assertIn('<span class="tick">VOO</span><h3>Vanguard S&amp;P 500 ETF</h3><span class="sect">S&amp;P 500</span>', t)
+        self.assertIn('<a class="rep asset" href="etf/voo_analysis.html">', t)
         self.assertIn('VOO holds the five hundred largest US companies in one fund.', t)
         self.assertIn('<h2 class="shead">Bonds &amp; cash <span class="scount">0</span></h2>', t)
         counts = dict(re.findall(r'data-fam="(\w+)"><b class="fam-n">(\d+)</b>', t))
@@ -214,6 +215,38 @@ class Chips(unittest.TestCase):
         self.assertIn('<stop offset="0.62" stop-color="#F1E6CF"/>', svg)
         self.assertIn('aria-label="The Tilted Gent $1 chip"', svg)
         self.assertNotIn('>old<', svg)
+
+
+class ReportLinks(unittest.TestCase):
+    """Pages link to a report's own address, the one search engines index; assets/report-links.js opens a plain click in
+    the viewer. Checked on the repo itself."""
+
+    def pages(self) -> list[str]:
+        learn = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(rd.ROOT, 'learn')) for f in fs if f.endswith('.html')]
+        return [os.path.join(rd.ROOT, 'reports', 'index.html'), *learn]
+
+    def test_links_go_to_the_reports_own_pages(self):
+        n = 0
+        for p in [*self.pages(), os.path.join(rd.ROOT, 'morning-line', 'morning-line.js')]:
+            t = rl.read_text(p)
+            self.assertNotIn('view.html?r=', t, f'{p}: link to the report itself, reports/<slug>_analysis.html')
+            for href in re.findall(r'href="([^"]*_analysis\.html)"', t):
+                path = os.path.join(rd.ROOT, href[1:]) if href.startswith('/') else os.path.join(os.path.dirname(p), href)
+                self.assertTrue(os.path.exists(path), f'{p}: {href}')
+                self.assertNotIn('location.replace(', rl.read_text(path)[:3000], f'{p}: {href} is a redirect stub')
+                n += 1
+            if p.endswith('.html') and '_analysis.html"' in t:
+                self.assertIn('/assets/report-links.js?v=', t, p)
+        self.assertGreater(n, 700)
+        self.assertIn('/assets/report-links.js?v=', rl.read_text(os.path.join(rd.ROOT, 'morning-line', 'index.html')))
+
+    def test_every_index_card_links_to_a_report(self):
+        t = rl.read_text(os.path.join(rd.ROOT, 'reports', 'index.html'))
+        cards = re.findall(r'<a class="rep(?: asset)?"[^>]*>', t)
+        self.assertTrue(cards)
+        for c in cards:
+            self.assertRegex(c, r'href="(?:(?:etf|crypto|fixed)/)?[a-z0-9.\-]+_analysis\.html"')
+        self.assertEqual(len(rd.parse_index_cards()), len([c for c in cards if '"rep"' in c]))
 
 
 class LibraryMoves(unittest.TestCase):

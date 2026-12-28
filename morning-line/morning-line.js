@@ -80,17 +80,18 @@
 
   /* ---------- plain-English notes for the releases the calendar carries most often (first match wins). An
      unknown release falls back to the brief's own one-line description. ---------- */
-  var IND = '/reports/view.html?r=indicators/';
+  // a report's own address; assets/report-links.js opens a plain click on it in the viewer
+  function reportUrl(slug){ return '/reports/' + slug + '_analysis.html'; }
   var RELEASES = [
     [/inflation expectations/i, 'What consumers expect prices to do over the coming year, from the University of Michigan’s survey. The Fed watches it because expected inflation can turn into the real thing.'],
     [/fomc.*minutes|minutes.*fomc/i, 'The written record of the Fed’s last interest-rate meeting, published three weeks after it. Markets read it for how the committee is leaning.'],
     [/speaks|speech|testif|remarks|press conference/i, 'A scheduled speech by a policymaker. Traders listen for hints about where interest rates go next.'],
-    [/fomc|federal funds|fed interest rate|rate decision/i, 'The Federal Reserve’s interest-rate decision. Borrowing costs across the economy key off it, which makes it the biggest scheduled event on any calendar.', IND + 'fedtarget', 'the Fed’s rate'],
-    [/core pce|pce price/i, 'The Fed’s preferred measure of inflation, from the government’s monthly report on what Americans earn and spend.', IND + 'corepce', 'core PCE inflation'],
-    [/cpi|consumer price/i, 'The consumer price index: what a fixed basket of everyday goods and services costs compared with a month and a year earlier. It is the headline inflation number.', IND + 'cpi', 'CPI'],
+    [/fomc|federal funds|fed interest rate|rate decision/i, 'The Federal Reserve’s interest-rate decision. Borrowing costs across the economy key off it, which makes it the biggest scheduled event on any calendar.', reportUrl('indicators/fedtarget'), 'the Fed’s rate'],
+    [/core pce|pce price/i, 'The Fed’s preferred measure of inflation, from the government’s monthly report on what Americans earn and spend.', reportUrl('indicators/corepce'), 'core PCE inflation'],
+    [/cpi|consumer price/i, 'The consumer price index: what a fixed basket of everyday goods and services costs compared with a month and a year earlier. It is the headline inflation number.', reportUrl('indicators/cpi'), 'CPI'],
     [/ppi|producer price/i, 'Producer prices: what businesses charge each other for goods and services. Rising costs here can reach shop shelves later.'],
-    [/non-?farm|payrolls|employment change/i, 'The monthly jobs report: how many jobs US employers added. The Fed watches it closely, so a surprise either way moves markets.', IND + 'payrolls', 'payrolls'],
-    [/unemployment rate/i, 'The share of people who want a job and can’t find one.', IND + 'unrate', 'the unemployment rate'],
+    [/non-?farm|payrolls|employment change/i, 'The monthly jobs report: how many jobs US employers added. The Fed watches it closely, so a surprise either way moves markets.', reportUrl('indicators/payrolls'), 'payrolls'],
+    [/unemployment rate/i, 'The share of people who want a job and can’t find one.', reportUrl('indicators/unrate'), 'the unemployment rate'],
     [/claims/i, 'How many people filed a new claim for unemployment benefits last week: the most up-to-date read on layoffs.'],
     [/jolts|job openings/i, 'How many jobs employers are trying to fill. Fewer openings mean a cooling job market.'],
     [/retail sales/i, 'How much shoppers spent in stores and online last month. Consumer spending is about two-thirds of the US economy.'],
@@ -223,7 +224,7 @@
       }
       var slug = slugs && slugs[normTicker(r.symbol)];
       linked = linked || !!slug;
-      var tk = slug ? '<a class="tk" href="/reports/view.html?r=' + encodeURIComponent(slug) + '" title="Read our report on ' + esc(r.name || r.symbol) + '">' + esc(r.symbol) + '</a>'
+      var tk = slug ? '<a class="tk" href="' + reportUrl(encodeURIComponent(slug)) + '" title="Read our report on ' + esc(r.name || r.symbol) + '">' + esc(r.symbol) + '</a>'
         : '<span class="tk">' + esc(r.symbol) + '</span>';
       var status = r.reported ? '<span class="st done">Reported</span>' : st.kind === 'live' ? '<span class="st">Due</span>' : '';
       html += '<li>' + tk + '<span class="co">' + esc(r.name) + '</span>' + status + '</li>';

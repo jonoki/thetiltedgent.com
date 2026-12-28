@@ -187,7 +187,7 @@ class Row(unittest.TestCase):
         self.assertEqual(ir.write_row(new, {}), (new, 'global'))
 
     def test_check_flags_a_non_member_still_showing_an_index_rank(self):
-        card = ('<a class="rep" href="view.html?r={s}"><span class="tick">{S}</span><h3>{S}</h3><span class="sect">X</span>'
+        card = ('<a class="rep" href="{s}_analysis.html"><span class="tick">{S}</span><h3>{S}</h3><span class="sect">X</span>'
                 '<span class="ixrow"></span></a>\n')
         sp_only = f'    <div style="margin-top:10px;">\n      {LABEL}\n      {ACCENT}S&amp;P 500: #208</span>\n    </div>\n'
         pages = {'ctva': hero(sp_only), 'nestle': hero(OLD_ROW.replace('S&amp;P 500 member since Aug 27, 2008', 'SMI'))}

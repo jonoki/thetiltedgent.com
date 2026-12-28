@@ -166,7 +166,7 @@ class TagPipeline(unittest.TestCase):
                         '<tr><td>Dividend Yield</td><td>3.0%</td></tr><tr><td>Free Cash Flow</td><td>$9.0B</td></tr>'
                         '<tr><td>EPS (TTM)</td>').replace(
                             '<div class="price-current">', '<div><span>Mkt Cap:</span> $100.0B</span></div><div class="price-current">')
-    INDEX = ('<section class="sgroup" data-s="industrials"><a class="rep" data-sp="1999-01-01" href="view.html?r=acme">'
+    INDEX = ('<section class="sgroup" data-s="industrials"><a class="rep" data-sp="1999-01-01" href="acme_analysis.html">'
              '<span class="tick">ACME</span><h3>Acme</h3><span class="sect">WIDGETS</span><span class="ixrow"></span></a></section>')
 
     def test_the_three_writers_run_in_order(self):
