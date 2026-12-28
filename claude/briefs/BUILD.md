@@ -10,6 +10,7 @@ Confirm on a fetched page what company trades under the ticker, where it came fr
 ## Template
 Accent colour: never red or red-orange (it clashes with the site's loss/bear red); pick a colour distinct from green/red/amber/blue/purple chart lines.
 Copy structure, CSS, section order and chart script of reports/ctsh_analysis.html exactly (read the whole file). House style: Playfair headings; one distinct per-company --accent (also used in the chart gradient rgba). Sections in CTSH order: amber "⚠ Static data as of <Month D, YYYY> (...)" banner, hero, 01 Company Overview, 02 Core Businesses (seg-bar + biz-cards), 03 Moat & Vulnerabilities, 04 Key Financial Metrics, 05 Analyst Consensus, 06 Catalysts, 5-year price + RSI charts, bull/bear, risks, disclaimer.
+Headings are real elements: the company name is `<h1 class="company-name" …>` (exactly one h1 per page; verify.py fails the page otherwise), each numbered section title and the commentary title is `<h2 class="section-title">`, and sub-headings inside a section are h3 (card headings keep the h4 their CSS styles). Never a `<div>` for any of them.
 Adapt metrics to the model: banks — NIM/ROTCE/CET1/efficiency, gross margin & current ratio n/m; REITs — lead with FFO/AFFO; insurers — combined ratio (not brokers); utilities — rate base, allowed ROE.
 REQUIRED vs CTSH: wrap the metrics table as `<div class="fin-scroll"><table class="fin-table">…</table></div>` and add right after the .fin-table CSS rules:
 .fin-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }

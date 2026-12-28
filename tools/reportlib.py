@@ -303,6 +303,10 @@ class StructureCounts(TypedDict):
     canvas: int
     lines: int
     sitenav: int
+    h1: int
+
+
+_NOT_MARKUP = re.compile(r'<!--.*?-->|<(script|style)\b.*?</\1>', re.S)
 
 
 def structure_counts(t: str) -> StructureCounts:
@@ -322,6 +326,8 @@ def structure_counts(t: str) -> StructureCounts:
         'canvas': t.count('<canvas'),
         'lines': t.count('\n'),
         'sitenav': t.count('tg-sitenav'),
+        # real headings only: not one in a comment, a script or a style
+        'h1': len(re.findall(r'<h1[\s>]', _NOT_MARKUP.sub('', t))),
     }
 
 
@@ -345,7 +351,8 @@ def structure_problems(counts: StructureCounts, path: str) -> list[str]:
     """What is wrong with a page's skeleton, as manifest warning codes; empty for a sound page. The one
     definition of a sound report: verify.py gates on it and manifest.py records it. A missing </head> (EXPD)
     or </style> (CAT, blank for five weeks) is caught here, and so is a style tag inside a CSS comment (the
-    delta-box CSS header, 30 Sep 2026), which ends the style element early and shows the rest of the CSS as text."""
+    delta-box CSS header, 30 Sep 2026), which ends the style element early and shows the rest of the CSS as text.
+    A page has exactly one <h1>, the company or fund name (678 reports had none until 28 Dec 2026)."""
     problems = []
     if not all(counts[k] == 1 for k in SKELETON):
         problems.append('document_skeleton_incomplete')
@@ -357,6 +364,8 @@ def structure_problems(counts: StructureCounts, path: str) -> list[str]:
         problems.append(f"canvas_count:{counts['canvas']}")
     if counts['sitenav']:
         problems.append('has_legacy_sitenav')
+    if counts['h1'] != 1:
+        problems.append(f"h1_count:{counts['h1']}")
     return problems
 
 

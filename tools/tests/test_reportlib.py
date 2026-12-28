@@ -106,6 +106,15 @@ class ReportPage(unittest.TestCase):
                          ['style_tag_in_css_comment'])   # balanced counts, but the browser ends the style at the comment
         self.assertEqual(problems(PAGE.replace('<body>', '<body><nav id="tg-sitenav"></nav>')), ['has_legacy_sitenav'])
 
+    def test_a_page_has_exactly_one_h1(self):
+        problems = lambda t: rl.structure_problems(rl.structure_counts(t), 'reports/acme_analysis.html')
+        name = '<h1 class="company-name">Acme Widgets Inc.</h1>'
+        self.assertIn(name, PAGE)
+        self.assertEqual(problems(PAGE.replace(name, '<div class="company-name">Acme Widgets Inc.</div>')), ['h1_count:0'])
+        self.assertEqual(problems(PAGE.replace(name, name + name)), ['h1_count:2'])
+        self.assertEqual(problems(PAGE.replace(name, f'<!-- {name} -->')), ['h1_count:0'])
+        self.assertEqual(problems(PAGE.replace('<script>', '<script>/* <h1> */')), [])
+
     def test_table_rows(self):
         t = ('<table><thead><tr><th>Metric</th><th>ACME</th></tr></thead><tbody>'
              '<tr><td><span class="tip">EPS</span> (<span>TTM</span>)</td><td>$1.20</td></tr>'

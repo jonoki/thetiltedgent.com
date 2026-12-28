@@ -6,6 +6,7 @@ here before it shows up as a wrong tag or a failed gate on the live library.
 PAGE = """<!DOCTYPE html>
 <html lang="en"><head><title>ACME — Acme Widgets Inc. | Stock Analysis</title><style>body{}</style></head>
 <body>
+<h1 class="company-name">Acme Widgets Inc.</h1>
 <div class="price-current">$1,234.50</div>
 <p>Static data as of September 10, 2026 (market close). HQ: Springfield, Illinois</p>
 <table class="fin-table"><tbody>
