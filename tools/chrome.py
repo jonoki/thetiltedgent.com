@@ -69,17 +69,18 @@ NAV: list[NavLink | NavMenu] = [
                       ('Three Card Poker Trainer', '/tables/three-card-poker-table.html')])]),
     NavLink('morningline', 'The Morning Line', '/morning-line/'),   # Oki, 9 Oct 2026: the daily pre-market brief
     NavLink('degens', 'Le Degens', '/#degens', 'Soon'),
-    NavLink('about', 'The Gent', '/#about'),
+    NavLink('about', 'The Gent', '/about/'),   # its own page since 12 Dec 2026 (was the homepage section)
 ]
 FOOT_LINKS = [('Learn', '/learn/'), ('Reports', '/reports/'), ('The Tables', '/tables/casino-games.html'),
-              ('The Morning Line', '/morning-line/'), ('Le Degens', '/#degens'), ('The Toolbox', '/#tools'), ('The Gent', '/#about')]
+              ('The Morning Line', '/morning-line/'), ('Le Degens', '/#degens'), ('The Toolbox', '/#tools'), ('The Gent', '/about/'),
+              ('How the reports are made', '/methodology/')]
 CTA = ('Take a Seat', '/tables/casino-games.html')   # Oki, 8 Oct 2026: the Tables index
 
 # The shared wiring every page carries; tables/build_tables.py copies these three from the Tables source.
 JS_CLASS = "<script>document.documentElement.classList.add('js');</script>"   # the menu starts closed
 # Bump ASSET_V whenever site.css or site.js changes: Pages caches for ten minutes, and new nav markup with the old
 # stylesheet shows an unstyled menu. write_chrome replaces any older stamp.
-ASSET_V = '20261013a'
+ASSET_V = '20261228a'
 SITE_CSS = f'<link rel="stylesheet" href="/assets/site.css?v={ASSET_V}">'
 SITE_JS = f'<script src="/assets/site.js?v={ASSET_V}" defer></script>'
 OLD_SITE_CSS = re.compile(r'<link rel="stylesheet" href="/assets/site\.css(?:\?v=[^"]*)?">')
@@ -108,12 +109,16 @@ PAGES = [  # (path, active nav key or None, has a footer)
                                                           'dilution', 'contango', 'interest-rates',
                                                           'fomc', 'vix', 'futures-dashboard', 'options-positioning')],
     ('morning-line/index.html', 'morningline', True),   # the live brief is rendered by morning-line/morning-line.js
+    ('about/index.html', 'about', True),         # who runs the site (Oki, 12 Dec 2026)
+    ('methodology/index.html', None, True),      # how the reports are made
 ]
 
 SITE_FINE = ("<b>The fine print (we read it, so should you):</b> Everything on this site is education and entertainment, "
              "not financial advice, investment advice, or an inducement to gamble. I'm a CFA charterholder, not <i>your</i> advisor. "
              "Markets can take your money; casinos are designed to. If gambling stops being fun, that's the game telling you "
-             "something — help exists and taking it is the +EV play.")
+             'something — help exists (<a href="https://www.gamblingtherapy.org/">Gambling Therapy</a> online, '
+             '<a href="https://www.responsiblegambling.org/for-the-public/problem-gambling-help/help-for-canadians/">'
+             'helplines in Canada</a>) and taking it is the +EV play.')
 
 
 def nav_item(item: NavLink | NavMenu, active: str | None) -> str:

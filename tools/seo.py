@@ -14,10 +14,11 @@ Reports (reports/**/*_analysis.html, the ARCHIVED ones too; redirect stubs never
     data/card_lines.json, else section 01's first sentence, then the as-of date), canonical link, Open Graph and
     Twitter tags, favicons, and JSON-LD (an Article with its dates, and the breadcrumb trail).
   - a return bar between <!-- tg-return --> markers just inside <body>: The Tilted Gent › Reports › <family> ›
-    <TICKER>, so a reader who arrives from a search can reach the site. A one-line script removes it inside the report
-    viewer (reports/view.html has its own nav). It is not a site nav: verify.py fails any report with tg-sitenav.
+    <TICKER>, and a link to how the reports are made (/methodology/), so a reader who arrives from a search can reach
+    the site. A one-line script removes it inside the report viewer (reports/view.html has its own nav). It is not a site nav: verify.py fails any report with tg-sitenav.
 Chrome pages (tools/chrome.py PAGES, hand-written): a canonical link, and Open Graph/Twitter tags where the page has
-none, built from its <title> and meta description. The generated pages carry their own (tables/build_tables.py,
+none, built from its <title> and meta description. The About page also gets JSON-LD (AboutPage and the Organization
+it describes), built from what that page says; the reports name /about/ as their author's page. The generated pages carry their own (tables/build_tables.py,
 tools/glossary.py); --check covers them too.
 sitemap.xml: every indexable chrome page and report; a report's <lastmod> is its as-of date, so the file changes only
 when a report is refreshed or added.
@@ -38,6 +39,9 @@ import repodata as rd
 SITE = 'https://thetiltedgent.com'
 BRAND = 'The Tilted Gent'
 OG_IMAGE = f'{SITE}/assets/ttg-og.png'
+ABOUT, METHODOLOGY = f'{SITE}/about/', f'{SITE}/methodology/'
+ORG_ID = f'{SITE}/#org'   # the homepage's Organization
+LOGO = {'@type': 'ImageObject', 'url': f'{SITE}/assets/apple-touch-icon.png'}
 HEAD_RE = re.compile(r'\n?<!-- tg-seo -->.*?<!-- /tg-seo -->', re.S)
 BAR_RE = re.compile(r'\n?<!-- tg-return -->.*?<!-- /tg-return -->', re.S)
 TITLE_RE = re.compile(r'<title>(.*?)</title>', re.S)
@@ -126,11 +130,11 @@ def jsonld(obj: object) -> str:
 def head_block(r: Report, title: str, desc: str, name: str, ticker: str, as_of: str, first: str) -> str:
     url = url_of(r.rel)
     e = lambda s: html.escape(s, quote=False).replace('"', '&quot;')
-    org = {'@type': 'Organization', 'name': BRAND, 'url': SITE + '/',
-           'logo': {'@type': 'ImageObject', 'url': f'{SITE}/assets/apple-touch-icon.png'}}
+    author = {'@type': 'Organization', 'name': BRAND, 'url': ABOUT}   # the page that says who writes this
+    publisher = {'@type': 'Organization', '@id': ORG_ID, 'name': BRAND, 'url': SITE + '/', 'logo': LOGO}
     article = {'@type': 'Article', 'headline': SUFFIX_RE.sub('', title), 'description': desc, 'url': url,
                'mainEntityOfPage': url, 'image': OG_IMAGE, 'datePublished': first, 'dateModified': as_of,
-               'inLanguage': 'en', 'author': org, 'publisher': org,
+               'inLanguage': 'en', 'author': author, 'publisher': publisher, 'publishingPrinciples': METHODOLOGY,
                'about': {'@type': FAMILY[r.family][2], 'name': name,
                          **({'tickerSymbol': ticker} if r.family is None else {})}}
     trail = {'@type': 'BreadcrumbList', 'itemListElement': [
@@ -155,7 +159,8 @@ def head_block(r: Report, title: str, desc: str, name: str, ticker: str, as_of: 
         '<!-- /tg-seo -->'])
 
 
-BAR_CSS = ("display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0;padding:10px 16px;background:#06050B;"
+ROW_CSS = 'display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center'
+BAR_CSS = (ROW_CSS + ";justify-content:space-between;margin:0;padding:10px 16px;background:#06050B;"
            "border-bottom:1px solid #2C2440;font:500 12px/1.4 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;"
            "letter-spacing:.08em;text-transform:uppercase;color:#A399A6")
 LINK_CSS = 'color:#D9A85C;text-decoration:none'
@@ -167,7 +172,8 @@ def return_bar(r: Report, ticker: str) -> str:
     parts.append(f'<span style="color:#F1E6CF">{html.escape(trail[-1][0])}</span>')
     sep = '<span aria-hidden="true">&rsaquo;</span>'
     return ('<!-- tg-return -->\n'
-            f'<nav id="tg-return" aria-label="Breadcrumb" style="{BAR_CSS}">{sep.join(parts)}</nav>\n'
+            f'<div id="tg-return" style="{BAR_CSS}"><nav aria-label="Breadcrumb" style="{ROW_CSS}">{sep.join(parts)}</nav>'
+            f'<a href="/methodology/" style="{LINK_CSS}">How this report was made</a></div>\n'
             "<script>if(self!==top){var tgR=document.getElementById('tg-return');if(tgR)tgR.remove();}</script>\n"
             '<!-- /tg-return -->')
 
@@ -229,6 +235,22 @@ def rewrite_report(r: Report, page: str, lines: dict[str, str], firsts: dict[str
 
 # ---------- chrome pages ----------
 
+LD_RE = re.compile(r'<script type="application/ld\+json">.*?</script>\n', re.S)
+
+
+def about_jsonld(page: str) -> str:
+    """The About page with its JSON-LD: the page and the organization it describes. Only facts the page states; it
+    names no person, so there is no Person here."""
+    desc = html.unescape(meta(page, 'name', 'description') or '')
+    org = {'@type': 'Organization', '@id': ORG_ID, 'name': BRAND, 'url': SITE + '/', 'logo': LOGO, 'description': desc,
+           'foundingLocation': {'@type': 'Place', 'name': 'Halifax, Nova Scotia'},
+           'slogan': 'The house always wins. Learn to be the house.', 'publishingPrinciples': METHODOLOGY}
+    about = {'@type': 'AboutPage', '@id': ABOUT, 'url': ABOUT, 'name': 'The Gent', 'description': desc,
+             'inLanguage': 'en', 'mainEntity': {'@id': ORG_ID}}
+    block = f'<script type="application/ld+json">{jsonld({"@context": "https://schema.org", "@graph": [about, org]})}</script>\n'
+    return LD_RE.sub('', page).replace('</head>', block + '</head>', 1)
+
+
 def chrome_pages(repo: str) -> list[str]:
     """Indexable chrome pages (repo-relative): chrome.PAGES plus the generated Tables game pages."""
     pages = [p for p, _, _ in chrome.PAGES if p not in NOT_INDEXED]
@@ -247,6 +269,10 @@ def chrome_tags(rel: str, page: str) -> str:
     desc_m = re.search(r'<meta name="description" content="([^"]*)">', page)
     if not desc_m:
         raise ValueError(f'{rel}: no meta description')
+    if rel == 'about/index.html':
+        page = about_jsonld(page)
+        desc_m = re.search(r'<meta name="description" content="([^"]*)">', page)
+        assert desc_m is not None
     add = []
     if 'rel="canonical"' not in page:
         add.append(f'<link rel="canonical" href="{url_of(rel)}">')
@@ -321,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             if new != page:
                 if args.check:
-                    stale.append(f'{rel}: canonical/social tags missing')
+                    stale.append(f'{rel}: canonical, social or JSON-LD tags out of date')
                 else:
                     rl.write_text(full, new)
                     changed += 1

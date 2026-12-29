@@ -66,6 +66,7 @@ class Rewrite(unittest.TestCase):
         art, trail = ld['@graph']
         self.assertEqual((art['datePublished'], art['dateModified']), ('2026-09-01', '2026-12-04'))
         self.assertEqual(art['about'], {'@type': 'Corporation', 'name': 'Apple Inc.', 'tickerSymbol': 'AAPL'})
+        self.assertEqual(art['author'], {'@type': 'Organization', 'name': 'The Tilted Gent', 'url': 'https://thetiltedgent.com/about/'})
         self.assertEqual([i['name'] for i in trail['itemListElement']], ['The Tilted Gent', 'Reports', 'Stocks', 'AAPL'])
 
     def test_no_site_nav_marker(self):   # verify.py fails any report containing tg-sitenav
@@ -73,8 +74,13 @@ class Rewrite(unittest.TestCase):
 
     def test_return_bar_removed_in_a_frame(self):
         t = seo.rewrite_report(report(), self.page, self.lines, {})
-        self.assertRegex(t, r'<body>\n<!-- tg-return -->\n<nav id="tg-return"')
+        self.assertRegex(t, r'<body>\n<!-- tg-return -->\n<div id="tg-return"')
         self.assertIn("if(self!==top)", t)
+
+    def test_return_bar_links_the_methodology_outside_the_breadcrumb(self):
+        bar = seo.return_bar(report(), 'AAPL')
+        self.assertIn('</nav><a href="/methodology/"', bar)
+        self.assertIn('>How this report was made</a></div>', bar)
 
     def test_indicator_trail_goes_through_learn(self):
         page = PAGE.format(title='CPI — US Consumer Price Index | Economic Indicator')
@@ -94,6 +100,14 @@ class Chrome(unittest.TestCase):
         self.assertIn('<link rel="canonical" href="https://thetiltedgent.com/learn/">', once)
         self.assertIn('<meta property="og:title" content="Learn — The Tilted Gent">', once)
         self.assertEqual(seo.chrome_tags('learn/index.html', once), once)
+
+    def test_about_page_jsonld_written_once(self):
+        page = '<head><title>The Gent</title>\n<meta name="description" content="Who runs it.">\n</head><body></body>'
+        once = seo.chrome_tags('about/index.html', page)
+        self.assertEqual(seo.chrome_tags('about/index.html', once), once)
+        ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', once).group(1))
+        self.assertEqual([g['@type'] for g in ld['@graph']], ['AboutPage', 'Organization'])
+        self.assertNotIn('Person', once)
 
     def test_urls(self):
         self.assertEqual(seo.url_of('index.html'), 'https://thetiltedgent.com/')
