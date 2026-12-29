@@ -49,7 +49,7 @@ def sim_section(em: str, sub: str, nojs: str) -> str:
     return f'''
     <div class="simsec" id="sim">
       <div class="kicker">Feel the edge</div>
-      <h3 class="simhead">Run a session <em>{em}</em>.</h3>
+      <h2 class="simhead">Run a session <em>{em}</em>.</h2>
       <p class="simsub">{sub}</p>
       <div id="simmount"><div class="simnojs">{nojs}</div></div>
     </div>'''
@@ -166,7 +166,7 @@ class Site:
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 {self.site_css}
-<link rel="stylesheet" href="tables.css?v=20261224a">
+<link rel="stylesheet" href="tables.css?v=20261228a">
 </head>
 <body>
 

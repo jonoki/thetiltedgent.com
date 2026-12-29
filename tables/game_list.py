@@ -8,7 +8,7 @@ DEFAULT_BETS_PER_SESSION = 500   # bets in each simulated session unless a game 
 SLOTS_NO_SIM_NOTE = '''
     <div class="simsec" id="sim">
       <div class="kicker">Feel the edge</div>
-      <h3 class="simhead">No simulator for slots &mdash; <em>and that's the point</em>.</h3>
+      <h2 class="simhead">No simulator for slots &mdash; <em>and that's the point</em>.</h2>
       <div class="slotnote"><b>Slot outcome distributions are not published.</b> Every other game on this site has a simulator because its odds are knowable: the deck, the dice and the wheel are public, and the paytable is printed on the felt or the glass. A slot machine's return and hit frequency are set by the casino from a menu the manufacturer provides, are not displayed anywhere, and vary wildly from one machine to the next &mdash; two identical cabinets can be set years apart in expected cost. Any simulation would be a guess dressed up as a chart, which is exactly the trick the machine itself is playing. <b>What we do know is enough:</b> reported holds run from roughly 2&ndash;4% in high-limit rooms to 10&ndash;15% on penny games and bar tops, at 500&ndash;900 spins an hour. At those numbers a slot is the worst bet in the building by a wide margin, and no amount of simulating changes that. If you want to see what a fast, high-edge game does to a bankroll, run the <a href="craps.html#bet=any-seven&amp;unit=2&amp;n=1200" style="color:var(--cyan-neon)">any-seven bet on the craps page</a> at $2 for 1,200 bets &mdash; that's a penny slot on a good day.</div>
     </div>'''
 

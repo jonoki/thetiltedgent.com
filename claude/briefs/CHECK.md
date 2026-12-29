@@ -16,7 +16,7 @@ The builder rules are in `claude/briefs/BUILD.md` (and `REFRESH.md` for refreshe
 5a. Run `py -3 tools/chart_audit.py <slug>` — 0 wrong points required; fix the series (and every claim derived from it) if not.
 6a. Read the prose and card titles as the Reader (rule M), old text included on a refresh: rewrite any sentence that needs market jargon to parse, keeping its claim and numbers exactly (no "most" where the page has no majority figure); tag each `M:<example>`.
 6b. No "n/v" and no "Not re-verified" list on the page (rule L): a missing metric becomes "—"; a competitor bubble missing 2+ of its 3 figures is swapped for one that reports them or dropped; tag `L:`.
-6. Re-run `py -3 tools/verify.py reports/<slug>_analysis.html` (PASS, pe pair within ±0.1) and `node --check` on the extracted script body. LF line endings.
+6. Re-run `py -3 tools/verify.py reports/<slug>_analysis.html` (PASS, pe pair within ±0.1) and `node --check` on the extracted script body. LF line endings. Exactly one `<h1 class="company-name">`; every section title is `<h2 class="section-title">`, not a `<div>`.
 
 WebFetch needs a domain surfaced by a WebSearch first (one search per new domain). stockanalysis.com blocks curl — use WebFetch.
 PRIVACY: never put the user's email, name or any personal data in any request (headers, user-agents, query strings). Read sec.gov with WebFetch; never add a contact user-agent yourself. If WebFetch can't read a page, use another source.

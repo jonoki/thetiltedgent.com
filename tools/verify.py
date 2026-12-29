@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Pre-publish gate for report pages: document skeleton, chart arrays, final chart value == header price,
-52-week range, <title> ticker == file name, no embedded site nav.
+52-week range, <title> ticker == file name, exactly one <h1>, no embedded site nav.
 
 An economic indicator (reports/indicators/) has a value, not a price: the header value is read by
 reportlib.header_value (the .price-current's data-value, else its first number, sign kept), the range row may be
@@ -69,8 +69,8 @@ def pe_pair(t: str, price: float | None) -> tuple[float | None, float | None]:
 
 
 def passes(o: CheckResult, path: str) -> bool:
-    """The gate: no structure problem (skeleton, canvas count, <style> tags, site nav; reportlib.structure_problems),
-    the chart ending on the header price, equal label and price counts, the pinned Chart.js build, the price inside
+    """The gate: no structure problem (skeleton, canvas count, <style> tags, one <h1>, site nav;
+    reportlib.structure_problems), the chart ending on the header price, equal label and price counts, the pinned Chart.js build, the price inside
     its 52-week range (a page with no readable range fails) and the title ticker matching the file name."""
     return bool(not rl.structure_problems(o, path)
                 and o['price_match'] and o['n_labels'] == o['n_prices'] and o['chart_js']
@@ -115,7 +115,7 @@ def result_line(path: str, o: CheckResult) -> str:
     """The one PASS/FAIL line printed for a report."""
     skel = ''.join(str(o[k]) for k in ('doctype', 'html', 'head', 'body', 'body_close', 'html_close'))
     return (f"{'PASS' if o['ok'] else 'FAIL'} {os.path.basename(path):22s} price={o['price']} last={o['last_price']} "
-            f"n={o['n_labels']}/{o['n_prices']} skel={skel} canvas={o['canvas']} lines={o['lines']} "
+            f"n={o['n_labels']}/{o['n_prices']} skel={skel} canvas={o['canvas']} h1={o['h1']} lines={o['lines']} "
             f"pe={o['pe_stated']}/{o['pe_calc']} range={o.get('range_ok')} chartjs={o['chart_js']} date={o['date']} "
             f"title={o['title_ticker']}")
 

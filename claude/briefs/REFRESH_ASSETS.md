@@ -138,6 +138,9 @@ stock refreshes in Oct 2026 "corrected" true figures eight times).
   range contains it).
 - Extract each inline `<script>` body to your temp folder and `node --check` it. `tools/seo.py` (run by the orchestrator after you) owns three things: the `, <Mon YYYY> | The Tilted Gent` ending of the `<title>`, the `<!-- tg-seo -->` head block and the `<!-- tg-return -->` bar after `<body>`. Leave them as you find them; never write them yourself. LF only; no `tg-sitenav`; exactly one
   `.tg-d` section.
+- Keep the heading tags: one `<h1 class="company-name">` (verify.py fails a page without exactly one h1),
+  `<h2 class="section-title">` on every section, h3 for sub-headings (card headings keep the h4 their CSS styles);
+  a section you add or rewrite uses them too, never a `<div>`.
 The runner re-runs verify, chart_audit (ETF and crypto), indicator_audit (indicators), node --check and the
 delta-box count itself, and commits nothing that fails.
 

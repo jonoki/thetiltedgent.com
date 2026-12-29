@@ -19,7 +19,7 @@ def page(labels: list[str], values: list[float], header: str, rng: str = '12-Mon
          cite: str = 'FRED CPIAUCNS') -> str:
     """A minimal indicator page: two canvases, the history arrays, a header value and a range row."""
     return (f'<!DOCTYPE html>\n<html lang="en"><head><title>{title}</title><style>b{{}}</style></head>\n<body>\n'
-            f'<div>Static data as of October 15, 2026</div>\n<div class="price-current"{header}</div>\n'
+            f'<h1 class="company-name">{title}</h1>\n<div>Static data as of October 15, 2026</div>\n<div class="price-current"{header}</div>\n'
             f'<table class="fin-table"><tr><td>{rng}</td><td>{cell}</td></tr></table>\n<p>Chart: {cite}.</p>\n'
             '<canvas id="priceChart"></canvas><canvas id="yoyChart"></canvas>\n'
             '<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>\n'

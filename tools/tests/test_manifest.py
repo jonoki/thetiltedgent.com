@@ -106,6 +106,8 @@ class Verify(unittest.TestCase):
         self.assertFalse(self.check(PAGE.replace('52-Week Range', 'Range'))['ok'])            # no 52w range to check
         self.assertFalse(self.check(PAGE.replace('Chart.js/4.4.1', 'Chart.js/3.9.1'))['ok'])   # unpinned Chart.js
         self.assertFalse(self.check(PAGE.replace('<body>', '<body><nav id="tg-sitenav"></nav>'))['ok'])
+        self.assertFalse(self.check(PAGE.replace('h1', 'div'))['ok'])                        # no <h1>
+        self.assertFalse(self.check(PAGE.replace('<body>', '<body><h1>Acme</h1>'))['ok'])     # two <h1>
 
     def test_pe_is_reported_but_not_a_gate(self):
         o = self.check(PAGE.replace('24.1x', '30.0x'))
